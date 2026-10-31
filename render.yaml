@@ -1,0 +1,36 @@
+# Render Blueprint – "New → Blueprint" with this repository. A persistent disk needs a paid instance type.
+# After the first deploy: set PGHL_BASE_URL to the service URL (or your custom domain) and redeploy.
+services:
+  - type: web
+    name: luminus
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    numInstances: 1 # SQLite: exactly one instance
+    disk:
+      name: gohigh-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: PGHL_BASE_URL
+        sync: false
+      - key: PGHL_ADMIN_EMAIL
+        sync: false
+      - key: PGHL_ADMIN_PASSWORD
+        sync: false
+      - key: PGHL_SECRET
+        sync: false # Migration: preserve the local secret; do not generate a different key.
+      - key: PGHL_DATA_DIR
+        value: /data
+      - key: PGHL_HOST
+        value: 0.0.0.0
+      - key: PGHL_BEHIND_PROXY
+        value: "1"
+      - key: TZ
+        value: America/Sao_Paulo
+      - key: PGHL_TIMEZONE
+        value: America/Sao_Paulo
+      - key: PORT
+        value: "10000"

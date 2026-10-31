@@ -1,0 +1,5 @@
+# Local customization: retain the upstream runtime and replace the compiled app.
+# Build first with npm ci && npm run build, then docker compose build gohigh.
+FROM ghcr.io/baisesystems/hyperlevel:latest
+COPY dist-server /app/dist-server
+COPY dist-web /app/dist-web

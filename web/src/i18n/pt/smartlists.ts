@@ -1,0 +1,37 @@
+import type { Catalog } from '../registry';
+
+// Português brasileiro; tradução inicial com terminologia operacional revisada.
+export default {
+  "Firma": "Empresa",
+  "Ort": "Cidade",
+  "Letzte Aktivität": "Última atividade",
+  "Sortieren": "Ordenar",
+  "Spalten": "Colunas",
+  "Nur für dich sichtbar": "Visível apenas para você",
+  "Fürs Team · von {name}": "Para a equipe · por {name}",
+  "Fürs Team": "Para a equipe",
+  "Alle Kontakte": "Todos os contatos",
+  "Smart Lists": "Listas inteligentes",
+  "Smart List gespeichert": "Lista inteligente salva",
+  "Änderungen speichern": "Salvar alterações",
+  "Smart List": "Lista inteligente",
+  "Verwalten": "Gerenciar",
+  "Neue Smart List": "Nova lista inteligente",
+  "Speichern": "Salvar",
+  "Name": "Nome",
+  "z. B. Heiße Leads aus Berlin": "por exemplo Principais pistas de Berlim",
+  "Sichtbar für": "Visível para",
+  "Das ganze Team": "Toda a equipe",
+  "Nur mich": "Só eu",
+  "Gespeichert werden Suche, Filter, Spalten und Sortierung.": "Pesquisa, filtros, colunas e ordem de classificação são salvos.",
+  "Gespeichert": "Salvo",
+  "Smart Lists verwalten": "Gerenciar listas inteligentes",
+  "Aktionen": "Ações",
+  "Name von „{name}“": "Nome de “{name}”",
+  "von {name}": "por {name}",
+  "Umbenennen": "Renomear",
+  "Smart List „{name}“ löschen": "Excluir lista inteligente “{name}”",
+  "Smart List „{name}“ löschen?": "Excluir lista inteligente “{name}”?",
+  "Gelöscht": "Excluído",
+  "Löschen": "Excluir"
+} satisfies Catalog;

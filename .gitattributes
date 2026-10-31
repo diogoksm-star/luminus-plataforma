@@ -1,0 +1,8 @@
+# Left out of scripts/oss-export.sh (git archive): internal launch notes and private agent instructions.
+docs/oss-audit.md export-ignore
+docs/launch-kit.md export-ignore
+CLAUDE.md export-ignore
+docs/maintainer-guide.de.md export-ignore
+
+# Vitest must receive a Unix shebang line when importing this CLI on Windows.
+scripts/i18n-check.mjs text eol=lf

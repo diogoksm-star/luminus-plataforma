@@ -1,0 +1,6 @@
+services:
+  gohigh:
+    image: luminus-hyperlevel:local
+    build:
+      context: .
+      dockerfile: Dockerfile.luminus
