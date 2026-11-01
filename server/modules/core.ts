@@ -213,8 +213,8 @@ export const coreModule: Module = {
       const u = ctx.user!;
       const locs =
         u.role === 'admin'
-          ? db.all('SELECT id, name, timezone FROM locations ORDER BY name')
-          : db.all(`SELECT id, name, timezone FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
+          ? db.all("SELECT id, name, timezone FROM locations ORDER BY CASE WHEN name = 'luminus' OR id = 'eDdyASvOi9oy96cy' THEN 0 ELSE 1 END, name")
+          : db.all(`SELECT id, name, timezone FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY CASE WHEN name = 'luminus' OR id = 'eDdyASvOi9oy96cy' THEN 0 ELSE 1 END, name`, JSON.stringify(u.locations));
       // Modules add fields of their own to the user (app.services.meFields, e.g. the UI language of modules/language.ts).
       const extra = ((app.services.meFields ?? []) as ((user: typeof u) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u) }), {});
       return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs) };
@@ -287,7 +287,7 @@ export const coreModule: Module = {
     });
 
     // --- locations (sub-accounts) -------------------------------------------
-    router.get('/api/locations', 'admin', (ctx) => visibleLocations(app, ctx.user, parseRows(db.all('SELECT * FROM locations ORDER BY name'), ['settings'])).map((l) => ({ ...l, settings: maskSettings(l.settings) })));
+    router.get('/api/locations', 'admin', (ctx) => visibleLocations(app, ctx.user, parseRows(db.all("SELECT * FROM locations ORDER BY CASE WHEN name = 'luminus' OR id = 'eDdyASvOi9oy96cy' THEN 0 ELSE 1 END, name"), ['settings'])).map((l) => ({ ...l, settings: maskSettings(l.settings) })));
     router.post('/api/locations', 'admin', (ctx) => {
       const tz = str(ctx.body.timezone, 'Zeitzone') || 'Europe/Berlin';
       if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');

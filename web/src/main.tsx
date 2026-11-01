@@ -537,7 +537,7 @@ function App() {
     try {
       const me = await api.get('/api/me');
       let loc = takeLocParam(me.locations) ?? currentLocation();
-      if (!me.locations.some((l: any) => l.id === loc)) loc = me.locations[0]?.id ?? '';
+      if (!me.locations.some((l: any) => l.id === loc)) loc = me.locations.find((l: any) => l.name === 'luminus')?.id ?? me.locations[0]?.id ?? '';
       setLocation(loc);
       void loadBranding(true);
       void loadAppearance();

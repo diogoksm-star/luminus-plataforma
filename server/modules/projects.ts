@@ -169,7 +169,7 @@ export const projectsModule: Module = {
       // One grouped query per table for all sub-accounts (was nine per account); cached until the next write.
       visibleLocations(app, ctx.user, db.memo('agency:projects', 20_000, () => {
         const stats = locationStats(app);
-        return db.all('SELECT id, name, timezone, created_at FROM locations ORDER BY name').map((l) => {
+        return db.all("SELECT id, name, timezone, created_at FROM locations ORDER BY CASE WHEN name = 'luminus' OR id = 'eDdyASvOi9oy96cy' THEN 0 ELSE 1 END, name").map((l) => {
           const { new_contacts: _new, ...s } = stats.get(l.id) ?? locationStats(app, [l.id]).get(l.id)!;
           return { ...l, profile: getProfile(app, l.id), stats: s };
         });
