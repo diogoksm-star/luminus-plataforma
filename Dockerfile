@@ -43,7 +43,7 @@ COPY --from=build /app/dist-web ./dist-web
 COPY --from=build /app/docs ./docs
 COPY --from=build /app/README.md /app/README.de.md /app/LICENSE /app/NOTICE /app/CHANGELOG.md ./
 COPY --from=build /app/scripts/docker-start.mjs ./docker-start.mjs
-COPY --from=build /app/initial-pghl.db* ./
+COPY --from=build /app/initial-pghl.db ./initial-pghl.db
 # Local bridge for the AI agent (downloaded from /api/agent/bridge/script)
 COPY --from=build /app/bridge ./bridge
 VOLUME /data
