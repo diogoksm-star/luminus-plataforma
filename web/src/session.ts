@@ -42,7 +42,7 @@ export function can(s: Pick<Session, 'user'> & { saas?: Session['saas']; hr?: Se
   return s.user.role === 'admin' || !s.user.permissions || s.user.permissions.includes(perm);
 }
 
-export const DEFAULT_BRANDING: Branding = { name: 'HyperLevel', logo_url: '', logo_dark_url: '', mark_url: '', mark_dark_url: '', show_name: '', favicon_url: '', color: '#2563eb', login_title: '', login_text: '', support_email: '' };
+export const DEFAULT_BRANDING: Branding = { name: 'luminus', logo_url: '/brand/luminus-black.png', logo_dark_url: '/brand/luminus-gold.png', mark_url: '/brand/icon.svg', mark_dark_url: '/brand/icon.svg', favicon_url: '/brand/icon.svg', show_name: 'no', color: '#c9a227', login_title: 'luminus', login_text: 'O lead chega. A venda precisa acompanhar.', support_email: 'contato@luminus.ag' };
 
 /** Puts the agency's name, colour and icon on the page. */
 export function applyBranding(b: Branding) {

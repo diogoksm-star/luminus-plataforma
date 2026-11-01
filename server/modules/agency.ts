@@ -31,17 +31,17 @@ export interface Branding {
 }
 
 const DEFAULT_BRANDING: Branding = {
-  name: 'HyperLevel',
-  logo_url: '',
-  logo_dark_url: '',
-  mark_url: '',
-  mark_dark_url: '',
-  favicon_url: '',
-  show_name: '',
-  color: '#2563eb',
-  login_title: '',
-  login_text: '',
-  support_email: '',
+  name: 'luminus',
+  logo_url: '/brand/luminus-black.png',
+  logo_dark_url: '/brand/luminus-gold.png',
+  mark_url: '/brand/icon.svg',
+  mark_dark_url: '/brand/icon.svg',
+  favicon_url: '/brand/icon.svg',
+  show_name: 'no',
+  color: '#c9a227',
+  login_title: 'luminus',
+  login_text: 'O lead chega. A venda precisa acompanhar.',
+  support_email: 'contato@luminus.ag',
   app_domain: '',
 };
 
@@ -58,7 +58,7 @@ const BRAND_TEXT = ['name', 'logo_url', 'logo_dark_url', 'mark_url', 'mark_dark_
 /** A text field of the branding; image addresses must be http(s) or one of our own uploads (never javascript: or data:). */
 function brandText(key: string, value: unknown): string {
   const v = str(value, key, { max: 1000 });
-  if (key.endsWith('_url') && v && !/^(https?:\/\/|\/uploads\/)/i.test(v)) throw bad('Bild-Adresse muss mit https:// beginnen');
+  if (key.endsWith('_url') && v && !/^(https?:\/\/|\/uploads\/|\/brand\/)/i.test(v)) throw bad('Bild-Adresse muss mit https:// beginnen');
   return v;
 }
 
