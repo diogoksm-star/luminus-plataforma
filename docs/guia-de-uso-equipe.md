@@ -14,11 +14,11 @@ Este ambiente unifica nossa gestão de tarefas, acompanhamento de clientes, funi
 
 ### 🔑 Acessos Individuais da Equipe
 
-Cada membro possui seu usuário dedicado. No primeiro acesso, utilize as credenciais abaixo e troque sua senha:
+Cada membro possui seu usuário dedicado na equipe. No primeiro acesso, utilize as credenciais abaixo e troque sua senha:
 
 | Membro | E-mail de Acesso | Função Principal | Senha Padrão Inicial |
 | :--- | :--- | :--- | :--- |
-| **Diogo Kaleo** | `admin@hyperlevel.local` | Fundador / Tráfego, Dev & Posicionamento | *(Senha de Administrador)* |
+| **Diogo Kaleo** | `diogo@luminus.ag` | Fundador / Tráfego, Dev & Posicionamento | `Luminus@2026!` |
 | **Rafael Yorik** | `rafael@luminus.ag` | Comercial & Social Selling | `Luminus@2026!` |
 | **Bruno Fabrício** | `bruno@luminus.ag` | Produtos Digitais & Inteligência Artificial | `Luminus@2026!` |
 | **Joseanna (Jô)** | `joseanna@luminus.ag` | Operações & Gestão de Entregas | `Luminus@2026!` |
