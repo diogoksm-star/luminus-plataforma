@@ -11,7 +11,7 @@ import { useT } from '../i18n';
  * "Rückgängig" everywhere (docs/undo.md):
  * - a toast after every journaled change ("Aufgabe „…“ erledigt · Rückgängig"), 8 s, paused while the pointer or focus is on it;
  * - Strg/⌘+Z takes my last change back (not while typing in a field), Strg+Shift+Z / Strg+Y repeats it;
- * - the conflict dialog when the record changed since (diff, then "Trotzdem wiederherstellen" or "Abbrechen");
+ * - the conflict dialog when the record changed since (diff, then "Restaurar mesmo assim" or "Abbrechen");
  * - the "Verlauf" panel: my last changes by day, with search, type filter and a restore button each.
  * The api wrapper announces every change as `pghl:undo-entry`; undo results come as `pghl:undone`.
  */
@@ -19,6 +19,83 @@ import { useT } from '../i18n';
 const SHOW_MS = 8000;
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = isMac ? '⌘' : 'Strg';
+
+
+export function localizeUndoLabel(text?: string | null): string {
+  if (!text) return '';
+  let s = text
+    .replace(/^Aufgabe\b/, 'Tarefa')
+    .replace(/^Aufgaben\b/, 'Tarefas')
+    .replace(/^Kontakt\b/, 'Contato')
+    .replace(/^Kontakte\b/, 'Contatos')
+    .replace(/^Firma\b/, 'Empresa')
+    .replace(/^Firmen\b/, 'Empresas')
+    .replace(/^Projekt \(Planung\)\b/, 'Projeto')
+    .replace(/^Projekt\b/, 'Projeto')
+    .replace(/^Projekte\b/, 'Projetos')
+    .replace(/^Notiz\b/, 'Nota')
+    .replace(/^Notizen\b/, 'Notas')
+    .replace(/^Termin\b/, 'Agendamento')
+    .replace(/^Termine\b/, 'Agendamentos')
+    .replace(/^Ticket\b/, 'Chamado')
+    .replace(/^Tickets\b/, 'Chamados')
+    .replace(/^Deal\b/, 'Negócio')
+    .replace(/^Deals\b/, 'Negócios')
+    .replace(/^Pipeline\b/, 'Funil')
+    .replace(/^Pipelines\b/, 'Funis')
+    .replace(/^Produkt\b/, 'Produto')
+    .replace(/^Produkte\b/, 'Produtos')
+    .replace(/^Formular\b/, 'Formulário')
+    .replace(/^Formulare\b/, 'Formulários')
+    .replace(/^Funnel\b/, 'Funil')
+    .replace(/^Funnels\b/, 'Funis')
+    .replace(/^Seite\b/, 'Página')
+    .replace(/^Seiten\b/, 'Páginas')
+    .replace(/^Automation\b/, 'Automação')
+    .replace(/^Automationen\b/, 'Automações')
+    .replace(/^Wiki-Seite\b/, 'Página Wiki')
+    .replace(/^Eigene Felder\b/, 'Campos personalizados')
+    .replace(/^Custom Values\b/, 'Valores personalizados')
+    .replace(/^Tag-Kategorien\b/, 'Categorias de tags')
+    .replace(/^Blockierte Absender\b/, 'Remetentes bloqueados')
+    .replace(/^Gesprächsleitfäden\b/, 'Roteiros de chamada');
+
+  const isMasculine = /^(Contato|Projeto|Agendamento|Chamado|Negócio|Funil|Produto|Formulário)\b/.test(s);
+  const isPlural = /^(Tarefas|Contatos|Empresas|Projetos|Notas|Agendamentos|Chamados|Negócios|Funis|Produtos|Formulários|Páginas|Automações)\b/.test(s);
+
+  if (isPlural) {
+    s = s
+      .replace(/\bgeändert$/i, 'alteradas')
+      .replace(/\bgelöscht$/i, 'excluídas')
+      .replace(/\bverschoben$/i, 'movidas')
+      .replace(/\berledigt$/i, 'concluídas')
+      .replace(/\bwieder geöffnet$/i, 'reabertas')
+      .replace(/\bwiederhergestellt$/i, 'restauradas');
+  } else if (isMasculine) {
+    s = s
+      .replace(/\bgeändert$/i, 'alterado')
+      .replace(/\bgelöscht$/i, 'excluído')
+      .replace(/\bverschoben$/i, 'movido')
+      .replace(/\berledigt$/i, 'concluído')
+      .replace(/\bwieder geöffnet$/i, 'reaberto')
+      .replace(/\bwiederhergestellt$/i, 'restaurado');
+  } else {
+    s = s
+      .replace(/\bgeändert$/i, 'alterada')
+      .replace(/\bgelöscht$/i, 'excluída')
+      .replace(/\bverschoben$/i, 'movida')
+      .replace(/\berledigt$/i, 'concluída')
+      .replace(/\bwieder geöffnet$/i, 'reaberta')
+      .replace(/\bwiederhergestellt$/i, 'restaurada');
+  }
+
+  return s
+    .replace(/\bStatus geändert$/i, 'status alterado')
+    .replace(/\bTags geändert$/i, 'tags alteradas')
+    .replace(/\bzusammengeführt$/i, isMasculine ? 'mesclado' : 'mesclada')
+    .replace(/\bTag „([^“]+)“ hinzugefügt/, 'Tag „$1“ adicionada')
+    .replace(/\bTag „([^“]+)“ entfernt/, 'Tag „$1“ removida');
+}
 
 interface ToastItem {
   key: string;
@@ -120,7 +197,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
               if (ok) onClose();
             }}
           >
-            Trotzdem wiederherstellen
+            Restaurar mesmo assim
           </button>
         </>
       }
@@ -131,10 +208,10 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
         <table className="undo-diff">
           <thead>
             <tr>
-              <th>Feld</th>
-              <th>Nach der Änderung</th>
+              <th>Campo</th>
+              <th>Após a alteração</th>
               <th>Jetzt</th>
-              <th>Nach dem Wiederherstellen</th>
+              <th>Após restaurar</th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +226,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
           </tbody>
         </table>
       </div>
-      <p className="muted small">„Trotzdem wiederherstellen“ überschreibt die neueren Werte mit denen aus der rechten Spalte.</p>
+      <p className="muted small">„Restaurar mesmo assim“ substitui os valores mais recentes pelos da coluna direita.</p>
     </Modal>
   );
 }
@@ -175,19 +252,19 @@ function Changes({ changes }: { changes: UndoChange[] }) {
 function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const badge = ACTOR_BADGE[e.actor_kind];
-  const verb = e.is_redo ? 'Wiederholen' : 'Wiederherstellen';
+  const verb = e.is_redo ? 'Refazer' : 'Restaurar';
   return (
     <li className={`undo-row${e.undone_at ? ' undone' : ''}`} data-tour="history-entry">
       <span className="undo-ico">
         <Icon name={e.kind === 'undo' ? 'undo' : entityIcon(e.entity)} size={18} />
       </span>
       <div className="undo-row-body">
-        <div className="undo-row-title">{e.label}</div>
+        <div className="undo-row-title">{localizeUndoLabel(e.label)}</div>
         <div className="undo-row-meta muted small">
-          {timeLabel(e.at)} · {e.mine ? 'du' : e.actor}
+          {timeLabel(e.at)} · {e.mine ? 'você' : e.actor}
           {badge && <span className="undo-badge">{badge}</span>}
-          {e.count > 1 && <span className="undo-badge">{e.count} Einträge</span>}
-          {e.undone_at && <span className="undo-badge gray">rückgängig gemacht</span>}
+          {e.count > 1 && <span className="undo-badge">{e.count} registros</span>}
+          {e.undone_at && <span className="undo-badge gray">desfeito</span>}
         </div>
         <Changes changes={e.changes} />
         {e.notice && <p className="undo-notice">{e.notice}</p>}
@@ -211,7 +288,7 @@ function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
               {verb}
             </button>
           ) : (
-            <span className="muted small undo-why">{e.mine ? 'nicht mehr möglich' : `nur ${e.actor} oder ein Admin`}</span>
+            <span className="muted small undo-why">{e.mine ? 'não é mais possível' : (e.actor ? `apenas ${e.actor} ou um admin` : 'não permitido')}</span>
           )}
         </div>
       )}
@@ -280,11 +357,11 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
   }, [items]);
 
   return (
-    <Modal title="Verlauf" onClose={onClose} wide className="undo-modal undo-history" footer={<span className="muted small">Änderungen bleiben {days} Tage im Verlauf. {isMac ? '⌘' : 'Strg'}+Z macht die letzte rückgängig.</span>}>
+    <Modal title="Histórico" onClose={onClose} wide className="undo-modal undo-history" footer={<span className="muted small">As alterações ficam disponíveis por {days} dias no histórico. {isMac ? '⌘' : 'Ctrl'}+Z desfaz a última alteração.</span>}>
       <div className="undo-filters" data-tour="history-filters">
-        <input type="search" className="undo-search" placeholder="Suchen: Aufgabe, Kontakt, Deal …" aria-label="Im Verlauf suchen" value={q} onChange={(e) => setQ(e.target.value)} autoFocus data-tour="history-search" />
-        <select value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Nach Art filtern" data-tour="history-type">
-          <option value="">Alle Arten</option>
+        <input type="search" className="undo-search" placeholder="Pesquisar: tarefa, contato, negócio…" aria-label="Pesquisar no histórico" value={q} onChange={(e) => setQ(e.target.value)} autoFocus data-tour="history-search" />
+        <select value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Filtrar por tipo" data-tour="history-type">
+          <option value="">Todos os tipos</option>
           {FILTER_TYPES.map(([k, n]) => (
             <option key={k} value={k}>
               {n}
@@ -293,8 +370,8 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
         </select>
       </div>
       <div className="undo-toggles">
-        {admin && <Check checked={all} onChange={setAll} label="Alle Änderungen im Sub-Account" />}
-        <Check checked={showUndone} onChange={setShowUndone} label="Auch Zurückgenommenes zeigen" />
+        {admin && <Check checked={all} onChange={setAll} label="Todas as alterações na subconta" />}
+        <Check checked={showUndone} onChange={setShowUndone} label="Mostrar também o que foi desfeito" />
       </div>
       {loading && !items.length ? (
         <Spinner />
@@ -312,14 +389,14 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
           ))}
           {more && (
             <button className="btn secondary undo-big" onClick={() => void load(true)} disabled={loading}>
-              Ältere zeigen
+              Mostrar mais antigas
             </button>
           )}
         </div>
       ) : (
         <div className="undo-empty">
           <Icon name="history" size={28} />
-          <p>{q || entity ? 'Dazu gibt es nichts im Verlauf.' : 'Noch nichts geändert – hier erscheint jede Änderung, die du machst, mit „Wiederherstellen“.'}</p>
+          <p>{q || entity ? 'Nenhuma alteração encontrada no histórico.' : 'Nenhuma alteração ainda – aqui aparecerá cada mudança realizada, com a opção de desfazer ou restaurar.'}</p>
         </div>
       )}
       <p className="undo-link-row">
@@ -364,13 +441,15 @@ export function UndoLayer(): ReactNode {
   useEffect(() => {
     const onEntry = (e: Event) => {
       const d = (e as CustomEvent<{ id: string; label: string; notice?: string }>).detail;
-      push({ entryId: d.id, text: d.label, notice: d.notice || undefined, tone: 'change' });
-      setLive(`${d.label}. ${MOD}+Z macht das rückgängig.${d.notice ? ` ${d.notice}` : ''}`);
+      const text = localizeUndoLabel(d.label);
+      push({ entryId: d.id, text, notice: d.notice ? localizeUndoLabel(d.notice) : undefined, tone: 'change' });
+      setLive(`${text}. ${MOD}+Z desfaz esta alteração.${d.notice ? ` ${localizeUndoLabel(d.notice)}` : ''}`);
     };
     const onUndone = (e: Event) => {
       const d = (e as CustomEvent<UndoneInfo>).detail;
-      push({ entryId: d.redo_id ?? undefined, text: d.label, notice: d.notices?.[0], tone: 'undone' });
-      setLive(`Rückgängig gemacht: ${d.label}.${d.notices?.[0] ? ` ${d.notices[0]}` : ''}`);
+      const text = localizeUndoLabel(d.label);
+      push({ entryId: d.redo_id ?? undefined, text, notice: d.notices?.[0] ? localizeUndoLabel(d.notices[0]) : undefined, tone: 'undone' });
+      setLive(`Desfeito: ${text}.${d.notices?.[0] ? ` ${localizeUndoLabel(d.notices[0])}` : ''}`);
     };
     const onConflict = (e: Event) => setConflict((e as CustomEvent<UndoConflict>).detail);
     const onSay = (e: Event) => setLive(String((e as CustomEvent<string>).detail));
@@ -409,7 +488,7 @@ export function UndoLayer(): ReactNode {
         const last = await api.get<{ undo: UndoEntry | null; redo: UndoEntry | null }>('/api/undo/last');
         const entry = redo ? last.redo : last.undo;
         if (!entry) {
-          const msg = redo ? 'Nichts zu wiederholen.' : 'Nichts zum Rückgängigmachen.';
+          const msg = redo ? 'Nada para refazer.' : 'Nada para desfazer.';
           push({ text: msg, tone: 'undone' });
           say(msg);
         } else await requestUndo(entry);

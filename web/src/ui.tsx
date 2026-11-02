@@ -80,8 +80,8 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
 // --- toasts ---------------------------------------------------------------------
 type Toast = { id: number; text: string; kind: 'ok' | 'err' };
 let pushToast: (t: Omit<Toast, 'id'>) => void = () => {};
-export const toast = (text: string) => pushToast({ text, kind: 'ok' });
-export const toastError = (e: unknown) => pushToast({ text: serverText(e instanceof Error ? e.message : String(e)), kind: 'err' });
+export const toast = (text: string) => pushToast({ text: legacyText(text), kind: 'ok' });
+export const toastError = (e: unknown) => pushToast({ text: legacyText(serverText(e instanceof Error ? e.message : String(e))), kind: 'err' });
 
 export function Toasts() {
   const [list, setList] = useState<Toast[]>([]);

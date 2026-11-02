@@ -61,49 +61,49 @@ export interface UndoneInfo {
 
 /** Kinds of records, as the filter and the icons know them. */
 export const ENTITY: Record<string, { name: string; icon: IconName }> = {
-  task: { name: 'Aufgaben', icon: 'tasks' },
-  custom_field: { name: 'Eigene Felder', icon: 'edit' },
-  contact: { name: 'Kontakte', icon: 'contact' },
-  note: { name: 'Notizen', icon: 'note' },
-  company: { name: 'Firmen', icon: 'company' },
-  deal: { name: 'Deals', icon: 'deal' },
-  pipeline: { name: 'Pipelines', icon: 'opportunities' },
-  appointment: { name: 'Termine', icon: 'schedule' },
-  conversation: { name: 'Konversationen', icon: 'chat' },
-  message: { name: 'Entwürfe', icon: 'email' },
-  ticket: { name: 'Tickets', icon: 'ticket' },
-  product: { name: 'Produkte', icon: 'products' },
-  invoice: { name: 'Rechnungsentwürfe', icon: 'invoices' },
-  form: { name: 'Formulare', icon: 'forms' },
-  funnel: { name: 'Funnels', icon: 'funnels' },
-  funnel_page: { name: 'Seiten', icon: 'website' },
+  task: { name: 'Tarefas', icon: 'tasks' },
+  custom_field: { name: 'Campos personalizados', icon: 'edit' },
+  contact: { name: 'Contatos', icon: 'contact' },
+  note: { name: 'Notas', icon: 'note' },
+  company: { name: 'Empresas', icon: 'company' },
+  deal: { name: 'Negócios', icon: 'deal' },
+  pipeline: { name: 'Funis', icon: 'opportunities' },
+  appointment: { name: 'Agendamentos', icon: 'schedule' },
+  conversation: { name: 'Conversas', icon: 'chat' },
+  message: { name: 'Rascunhos', icon: 'email' },
+  ticket: { name: 'Chamados', icon: 'ticket' },
+  product: { name: 'Produtos', icon: 'products' },
+  invoice: { name: 'Rascunhos de faturas', icon: 'invoices' },
+  form: { name: 'Formulários', icon: 'forms' },
+  funnel: { name: 'Funis de venda', icon: 'funnels' },
+  funnel_page: { name: 'Páginas', icon: 'website' },
   tag: { name: 'Tags', icon: 'tag' },
-  workflow: { name: 'Automationen', icon: 'workflows' },
+  workflow: { name: 'Automações', icon: 'workflows' },
   wiki_page: { name: 'Wiki', icon: 'wiki' },
   canvas: { name: 'Canvas', icon: 'canvas' },
   canvas_content: { name: 'Canvas', icon: 'canvas' },
-  contact_merge: { name: 'Zusammenführungen', icon: 'merge' },
-  custom_value: { name: 'Custom Values', icon: 'tag' },
-  tag_category: { name: 'Tag-Kategorien', icon: 'tag' },
-  blocked_contact: { name: 'Blockierte Absender', icon: 'shield' },
-  call_script: { name: 'Gesprächsleitfäden', icon: 'doc' },
+  contact_merge: { name: 'Mesclagens', icon: 'merge' },
+  custom_value: { name: 'Valores personalizados', icon: 'tag' },
+  tag_category: { name: 'Categorias de tags', icon: 'tag' },
+  blocked_contact: { name: 'Remetentes bloqueados', icon: 'shield' },
+  call_script: { name: 'Roteiros de chamada', icon: 'doc' },
 };
 export const entityIcon = (e: string): IconName => ENTITY[e]?.icon ?? 'edit';
 /** The filter offers one entry per name (canvas and canvas content share it). */
 export const FILTER_TYPES: [string, string][] = Object.entries(ENTITY).filter(([k]) => k !== 'canvas_content').map(([k, v]) => [k, v.name]);
 
 /** Who made the change, when it was not a person in the browser. */
-export const ACTOR_BADGE: Record<string, string> = { agent: 'KI-Agent', api_key: 'API-Schlüssel', mcp: 'MCP', agency_key: 'Agentur-Schlüssel', app: 'App' };
+export const ACTOR_BADGE: Record<string, string> = { agent: 'Agente IA', api_key: 'Chave de API', mcp: 'MCP', agency_key: 'Chave da Agência', app: 'Aplicativo' };
 
-const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
+const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
 export function dayLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  if (same(d, now)) return 'Heute';
-  if (same(d, new Date(now.getTime() - 864e5))) return 'Gestern';
+  if (same(d, now)) return 'Hoje';
+  if (same(d, new Date(now.getTime() - 864e5))) return 'Ontem';
   return dayFmt.format(d);
 }
-export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 export const daysLeft = (iso: string, now = Date.now()) => Math.max(0, Math.ceil((Date.parse(iso) - now) / 864e5));
 
 /** A sentence for screen readers (and the toast's live region). */

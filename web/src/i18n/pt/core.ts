@@ -105,7 +105,7 @@ export default {
   "{n} Min.": "{n} mín.",
   "{n} Mio.": "{n}M",
   "{n} Tsd.": "{n}k",
-  "{n} €": "€{n}",
+  "{n} €": "R$ {n}",
   "Andere": "Outros",
   "Keine Daten im Zeitraum.": "Não há dados neste período.",
   "Summe": "Total",
