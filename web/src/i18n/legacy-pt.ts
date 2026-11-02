@@ -1,5 +1,12 @@
 // Generated from public upstream UI source. User records are never part of this dictionary.
 export const LEGACY_PT: Readonly<Record<string, string>> = {
+  "+ Neues Projekt": "+ Novo projeto",
+  "Meine Aufgaben": "Minhas tarefas",
+  "Projekt suchen…": "Buscar projeto…",
+  "Projekt suchen": "Buscar projeto",
+  "Kein Projekt gefunden.": "Nenhum projeto encontrado.",
+  "Hier ist noch nichts. Lege ein Projekt an – leer oder aus einer Vorlage wie „Kunden-Onboarding“.": "Ainda não há nada aqui. Crie um projeto – em branco ou a partir de um modelo.",
+  "Projekte, Aufgaben, Termine und Zeiten – für dich und dein Team.": "Projetos, entregas, prazos e tarefas da equipe.",
   "· {__slot0}": "· {__slot0}",
   "Eigenes Wissen (unten)": "Conhecimento próprio (abaixo)",
   "Wissen des KI-Assistenten": "Conhecimento do assistente de IA",

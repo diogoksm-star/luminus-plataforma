@@ -10,6 +10,7 @@ export interface OperationsClient {
   company_id: string;
   crm: 'external' | 'evaluate' | 'product';
   notes: string;
+  location_id?: string;
 }
 export interface OperationsConfig {
   enabled: boolean;

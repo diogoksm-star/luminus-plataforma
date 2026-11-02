@@ -48,8 +48,8 @@ const { PmBudgetStrip } = lazyPages(() => import('./PmBudget'), 'PmBudgetStrip')
 
 export function Pm({ path }: { path: string[] }) {
   const [a, b] = path;
-  if (!a || a === 'operation') return <LuminusOperations fallback={<PmHome />} />;
-  if (a === 'projects') return <PmHome />;
+  if (!a || a === 'projects') return <PmHome />;
+  if (a === 'operation') return <LuminusOperations fallback={<PmHome />} />;
   if (a === 'my') return <PmMy />;
   if (a === 'task' && b) return <TaskRedirect id={b} />;
   return <PmProject key={a} id={a} />;

@@ -1,6 +1,6 @@
 // luminus-native-pt: local business interface; never send to upstream translation services.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { api } from '../api';
+import { api, setLocation } from '../api';
 import { serverText } from '../i18n';
 import { Badge, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, useLoad } from '../ui';
 import { TaskModal } from './PmTask';
@@ -91,8 +91,24 @@ export function LuminusOperations({ fallback }: { fallback?: ReactNode }) {
                 <button type="button" className="lum-card-title" aria-pressed={filter.project === client.project_id} onClick={() => setParams({ project: client.project_id, task: null })}>{client.name}</button>
                 <Badge tone={client.crm === 'external' ? 'blue' : 'gray'}>{crmLabel(client.crm)}</Badge>
                 <p className="muted small">{client.notes}</p>
-                <div className="lum-card-footer"><span>{tasks.filter(task => task.project_id === client.project_id && !task.done).length} em aberto</span><Link to={`pm/${client.project_id}`}>Abrir quadro</Link></div>
-                {!project && <p role="status" className="pm-error">Projeto indisponível para este acesso.</p>}
+                <div className="lum-card-footer">
+                  <span>{tasks.filter(task => task.project_id === client.project_id && !task.done).length} em aberto</span>
+                  {client.location_id ? (
+                    <button
+                      type="button"
+                      className="btn secondary small"
+                      onClick={() => {
+                        setLocation(client.location_id!);
+                        window.location.href = '/app/pm';
+                      }}
+                    >
+                      Abrir espaço ➔
+                    </button>
+                  ) : (
+                    <Link to={`pm/${client.project_id}`}>Abrir quadro</Link>
+                  )}
+                </div>
+                {!project && !client.location_id && <p role="status" className="pm-error">Projeto indisponível para este acesso.</p>}
               </article>
             );
           })}
