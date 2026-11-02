@@ -19,7 +19,7 @@ function chownTree(path) {
 
 function seedInitialDb() {
   const dbPath = join(data, 'pghl.db');
-  const seededMarker = join(data, '.luminus_seeded');
+  const seededMarker = join(data, '.luminus_seeded_v3');
 
   let dbSize = 0;
   if (existsSync(dbPath)) {

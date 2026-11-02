@@ -9,12 +9,12 @@ import { Slot } from '../slots';
 import { SortableGrid } from '../sortable/Sortable';
 
 export const STATUS: Record<string, [string, any]> = {
-  idee: ['Idee', 'gray'],
-  entwicklung: ['In Entwicklung', 'yellow'],
+  idee: ['Ideia', 'gray'],
+  entwicklung: ['Em desenvolvimento', 'yellow'],
   beta: ['Beta', 'purple'],
-  live: ['Live', 'green'],
-  pausiert: ['Pausiert', 'gray'],
-  archiviert: ['Archiviert', 'gray'],
+  live: ['Ativo / Ao vivo', 'green'],
+  pausiert: ['Pausado', 'gray'],
+  archiviert: ['Arquivado', 'gray'],
 };
 
 export function UptimeDot({ uptime }: { uptime: any }) {
@@ -61,7 +61,7 @@ export function Project() {
   const loc = session.locations.find((l) => l.id === session.locationId);
   return (
     <>
-      <PageHead title={loc?.name ?? 'Projekt'} sub={v.tagline || 'Projekt-Steckbrief'}>
+      <PageHead title={loc?.name ?? 'Projekt'} sub={v.tagline || 'Ficha do Projeto'}>
         <Badge tone={STATUS[v.status]?.[1]}>{STATUS[v.status]?.[0] ?? v.status}</Badge>
         <ClaudeButton sessions={p.data.claude_sessions} />
         <CodexButton sessions={p.data.codex_sessions} />
@@ -90,7 +90,7 @@ export function Project() {
               <Select value={v.status} onChange={(x) => set({ status: x })} options={Object.entries(STATUS).map(([k, [l]]) => [k, l])} />
             </Field>
             <Field label="Kategorie">
-              <Input value={v.category} onChange={(x) => set({ category: x })} placeholder="z. B. App, Spiel, Marktplatz" />
+              <Input value={v.category} onChange={(x) => set({ category: x })} placeholder="ex.: Aplicativo, SaaS, Infoproduto" />
             </Field>
           </div>
           <Field label="Kurzbeschreibung">
@@ -103,7 +103,7 @@ export function Project() {
             <Textarea value={v.description} onChange={(x) => set({ description: x })} rows={5} />
           </Field>
           <Field label="Ziele" tour="project-goals">
-            <Textarea value={v.goals} onChange={(x) => set({ goals: x })} rows={4} placeholder="Was soll bis wann erreicht sein?" />
+            <Textarea value={v.goals} onChange={(x) => set({ goals: x })} rows={4} placeholder="Quais metas devem ser alcançadas até quando?" />
           </Field>
           <Field label="Notizen">
             <Textarea value={v.notes} onChange={(x) => set({ notes: x })} rows={6} />
@@ -114,7 +114,7 @@ export function Project() {
           <Slot name="project.files" />
           <div className="card" data-tour="project-kpis">
             <h2>Kennzahlen</h2>
-            <ListEditor items={v.kpis} onChange={(kpis) => set({ kpis })} fields={[['label', 'Kennzahl'], ['value', 'Ist'], ['target', 'Ziel']]} />
+            <ListEditor items={v.kpis} onChange={(kpis) => set({ kpis })} fields={[['label', 'Métrica'], ['value', 'Atual'], ['target', 'Meta']]} />
           </div>
           <div className="card">
             <h2>Links</h2>
@@ -142,10 +142,10 @@ export function Project() {
           <div className="card" data-tour="project-servers">
             <h2>Code & Server</h2>
             <Field label="Repositories">
-              <ListEditor items={v.repos} onChange={(repos) => set({ repos })} fields={[['', 'owner/repo']]} />
+              <ListEditor items={v.repos} onChange={(repos) => set({ repos })} fields={[['', 'organização/repositório']]} />
             </Field>
             <Field label="Server / Deployments">
-              <ListEditor items={v.servers} onChange={(servers) => set({ servers })} fields={[['name', 'z. B. KVM 8'], ['detail', 'Docker-Projekt, Port …']]} />
+              <ListEditor items={v.servers} onChange={(servers) => set({ servers })} fields={[['name', 'ex.: Servidor Produção'], ['detail', 'Docker, Porta …']]} />
             </Field>
           </div>
         </div>

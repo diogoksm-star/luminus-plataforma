@@ -12,7 +12,7 @@ import { DraftOffer, finishDraft, useDraftFill, type ComposerDraft } from './Msg
  */
 
 export const META_CHANNELS = ['whatsapp', 'messenger', 'instagram'] as const;
-export const CHANNEL_LABELS: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Website-Chat', call: 'Anruf', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', discord: 'Discord', push: 'Push', comment: 'Kommentare' };
+export const CHANNEL_LABELS: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Chat do Site', call: 'Ligação', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', discord: 'Discord', push: 'Push', comment: 'Comentários' };
 
 /** Channel icon in the platform's colour. */
 export function ChannelIcon({ channel, size = 14 }: { channel: string; size?: number }) {
@@ -231,12 +231,12 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
           </span>
         )}
         {channel === 'whatsapp' && (
-          <div className="seg" role="group" aria-label="Art">
+          <div className="seg" role="group" aria-label="Tipo">
             <button type="button" className={mode === 'text' ? 'on' : ''} onClick={() => setMode('text')}>
               Text
             </button>
             <button type="button" className={mode === 'template' ? 'on' : ''} onClick={() => setMode('template')}>
-              <Icon name="template" size={13} /> Vorlage
+              <Icon name="template" size={13} /> Modelo
             </button>
           </div>
         )}
@@ -247,25 +247,25 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
           onChange={setBody}
           rows={4}
           disabled={!open}
-          placeholder={open ? `${CHANNEL_LABELS[channel]}-Nachricht an ${contact.first_name || 'den Kontakt'}` : channel === 'whatsapp' ? 'Freier Text erst wieder nach einer Nachricht des Kontakts – bitte „Vorlage“ wählen' : 'Freier Text erst wieder nach einer Nachricht des Kontakts'}
+          placeholder={open ? `Mensagem via ${CHANNEL_LABELS[channel] || channel} para ${contact.first_name || 'o contato'}` : channel === 'whatsapp' ? 'Janela de 24h fechada: envie um Modelo aprovado para reiniciar a conversa' : 'Janela fechada: aguardando mensagem do contato'}
         />
       ) : !st.templates ? (
         <p className="muted small">
-          Für Vorlagen fehlt die WhatsApp-Business-Konto-ID – <Link to="settings/channels">Einstellungen → Kanäle</Link>.
+          Para usar modelos, configure o ID da Conta do WhatsApp Business em <Link to="settings/channels">Configurações → Canais</Link>.
         </p>
       ) : templates.loading && !templates.data ? (
         <Spinner />
       ) : templates.error ? (
-        <p className="muted small">Vorlagen nicht geladen: {templates.error}</p>
+        <p className="muted small">Modelos não carregados: {templates.error}</p>
       ) : !templates.data?.length ? (
-        <p className="muted small">Keine freigegebenen Vorlagen. Vorlagen legst du im WhatsApp Manager von Meta an; nach der Freigabe erscheinen sie hier.</p>
+        <p className="muted small">Nenhum modelo aprovado. Crie modelos no Gerenciador do WhatsApp da Meta; após aprovados, eles aparecerão aqui.</p>
       ) : (
         <>
           <Select
             value={tpl}
             onChange={(v) => (setTpl(v), setValues({}))}
-            placeholder="Vorlage wählen…"
-            options={templates.data.map((t) => [`${t.name}|${t.language}`, `${t.name} (${t.language}, ${t.category === 'MARKETING' ? 'Marketing' : t.category === 'UTILITY' ? 'Service' : t.category === 'AUTHENTICATION' ? 'Code' : t.category})${t.supported ? '' : ' – nicht unterstützt'}`])}
+            placeholder="Escolher modelo…"
+            options={templates.data.map((t) => [`${t.name}|${t.language}`, `${t.name} (${t.language}, ${t.category === 'MARKETING' ? 'Marketing' : t.category === 'UTILITY' ? 'Service' : t.category === 'AUTHENTICATION' ? 'Code' : t.category})${t.supported ? '' : ' – não suportado'}`])}
           />
           {chosen && !chosen.supported && <p className="muted small">{chosen.reason}</p>}
           {chosen?.supported && (

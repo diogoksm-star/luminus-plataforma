@@ -4,7 +4,7 @@ import { action, bullets, brand, cards, copy, couponBlock, figureBlock, foot, he
 
 export const NEWSLETTER: GalleryTemplate[] = [
   tpl(
-    { key: 'newsletter-klassisch', name: 'Klassischer Newsletter', category: 'newsletter', description: 'Aufmacher, zwei Beiträge nebeneinander und ein Button zum Weiterlesen', subject: 'Neuigkeiten von {{location.name}}', preheader: 'Das Wichtigste der letzten Wochen – kurz und knapp.', theme: 'ocean', tags: 'monatlich news beiträge blog' },
+    { key: 'newsletter-klassisch', name: 'Boletim Clássico', category: 'newsletter', description: 'Aufmacher, zwei Beiträge nebeneinander und ein Button zum Weiterlesen', subject: 'Neuigkeiten von {{location.name}}', preheader: 'Das Wichtigste der letzten Wochen – kurz und knapp.', theme: 'ocean', tags: 'monatlich news beiträge blog' },
     (t) => [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Newsletter', title: 'Das ist neu bei {{location.name}}', text: 'Hallo {{contact.first_name|du}}, hier sind die wichtigsten Neuigkeiten der letzten Wochen – kurz und knapp.', button: ['Alle Beiträge lesen', 'https://example.com/blog'], padY: 36 }),
@@ -18,7 +18,7 @@ export const NEWSLETTER: GalleryTemplate[] = [
     ],
   ),
   tpl(
-    { key: 'newsletter-magazin', name: 'Magazin-Newsletter', category: 'newsletter', description: 'Großer Aufmacher und drei Kurzbeiträge in Spalten – für Blog und Redaktion', subject: 'Neu im Magazin: {{location.name}}', preheader: 'Drei Geschichten, die du nicht verpassen solltest.', theme: 'gold', tags: 'magazin redaktion blog artikel editorial' },
+    { key: 'newsletter-magazin', name: 'Boletim Editorial / Revista', category: 'newsletter', description: 'Großer Aufmacher und drei Kurzbeiträge in Spalten – für Blog und Redaktion', subject: 'Neu im Magazin: {{location.name}}', preheader: 'Drei Geschichten, die du nicht verpassen solltest.', theme: 'gold', tags: 'magazin redaktion blog artikel editorial' },
     (t) => [
       brand(t, 'plain'),
       hero(t, { tone: 'deep', kicker: 'Ausgabe des Monats', title: 'Eine Geschichte, die uns nicht losgelassen hat', text: 'Wie ein kleiner Anfang zu einem großen Thema wurde – und was wir dabei gelernt haben.', button: ['Geschichte lesen', 'https://example.com/magazin/aufmacher'], align: 'left', padY: 48 }),
@@ -34,7 +34,7 @@ export const NEWSLETTER: GalleryTemplate[] = [
     ],
   ),
   tpl(
-    { key: 'newsletter-kompakt', name: 'Kompakt: das Wichtigste in drei Punkten', category: 'newsletter', description: 'Kurzer Newsletter mit drei nummerierten Punkten – in einer Minute gelesen', subject: 'Drei Dinge, die diese Woche wichtig sind', preheader: 'In einer Minute gelesen.', theme: 'teal', tags: 'kurz wöchentlich übersicht liste' },
+    { key: 'newsletter-kompakt', name: 'Resumo em 3 Pontos', category: 'newsletter', description: 'Kurzer Newsletter mit drei nummerierten Punkten – in einer Minute gelesen', subject: 'Drei Dinge, die diese Woche wichtig sind', preheader: 'In einer Minute gelesen.', theme: 'teal', tags: 'kurz wöchentlich übersicht liste' },
     (t) => [
       brand(t, 'plain', 'left'),
       copy(t, 'Hallo {{contact.first_name|du}}, das Wichtigste dieser Woche auf einen Blick:', { title: 'Kurz & gut', level: 1 }),
@@ -48,7 +48,7 @@ export const NEWSLETTER: GalleryTemplate[] = [
     ],
   ),
   tpl(
-    { key: 'newsletter-rueckblick', name: 'Monatsrückblick mit Zahlen', category: 'newsletter', description: 'Drei Kennzahlen, ein Highlight und ein Ausblick – schafft Vertrauen', subject: 'Unser {{location.name}}-Monat in Zahlen', preheader: 'Was wir erreicht haben – und was als Nächstes kommt.', theme: 'violet', tags: 'rückblick zahlen jahresrückblick bilanz transparenz' },
+    { key: 'newsletter-rueckblick', name: 'Retrospectiva Mensal com Números', category: 'newsletter', description: 'Drei Kennzahlen, ein Highlight und ein Ausblick – schafft Vertrauen', subject: 'Unser {{location.name}}-Monat in Zahlen', preheader: 'Was wir erreicht haben – und was als Nächstes kommt.', theme: 'violet', tags: 'rückblick zahlen jahresrückblick bilanz transparenz' },
     (t) => [
       brand(t),
       hero(t, { tone: 'deep', kicker: 'Rückblick', title: 'Das war unser Monat', text: 'Hallo {{contact.first_name|du}}, danke, dass du dabei bist. Hier ist, was zusammengekommen ist.', align: 'center', padY: 40 }),
@@ -59,7 +59,7 @@ export const NEWSLETTER: GalleryTemplate[] = [
     ],
   ),
   tpl(
-    { key: 'newsletter-tipp', name: 'Tipp der Woche (persönlich)', category: 'newsletter', description: 'Wie ein persönlicher Brief: ein Tipp, eine Geschichte, ein Link', subject: 'Ein Tipp, den ich oft weitergebe', preheader: 'Kurz, praktisch, ohne Verkaufsdruck.', theme: 'slate', tags: 'brief persönlich ratgeber wöchentlich einfach' },
+    { key: 'newsletter-tipp', name: 'Dica da Semana (Pessoal)', category: 'newsletter', description: 'Wie ein persönlicher Brief: ein Tipp, eine Geschichte, ein Link', subject: 'Ein Tipp, den ich oft weitergebe', preheader: 'Kurz, praktisch, ohne Verkaufsdruck.', theme: 'slate', tags: 'brief persönlich ratgeber wöchentlich einfach' },
     (t) => [
       copy(t, 'Hallo {{contact.first_name|du}},\n\nin Gesprächen mit unseren Kunden kommt eine Frage immer wieder: „Wo fange ich an?“ Meine Antwort ist fast immer dieselbe.\n\n**Fang mit dem an, was dich am meisten Zeit kostet.** Nicht mit dem, was am spannendsten klingt. Schreib eine Woche lang auf, wofür du am meisten Zeit brauchst – und nimm genau das als Erstes in Angriff.\n\nWenn du magst, schau dir hier an, wie andere das gelöst haben: [Beispiele ansehen](https://example.com/beispiele)\n\nViele Grüße\n{{location.name}}', { padY: 28 }),
       foot(t, 'Du bekommst diese E-Mail, weil du dich für unseren Newsletter eingetragen hast.'),

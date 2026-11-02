@@ -12,19 +12,19 @@ import type { CategoryKey, GalleryTemplate } from './mk-gallery-kit.js';
  */
 
 export const CATEGORIES: { key: CategoryKey; label: string; description: string }[] = [
-  { key: 'newsletter', label: 'Newsletter', description: 'Regelmäßige Post an deine Liste' },
-  { key: 'angebot', label: 'Angebot & Rabatt', description: 'Aktionen, Gutscheine, Sonderpreise' },
-  { key: 'willkommen', label: 'Willkommen', description: 'Der erste Eindruck nach der Anmeldung' },
-  { key: 'event', label: 'Event & Einladung', description: 'Einladungen, Erinnerungen, Danke-Mails' },
-  { key: 'webinar', label: 'Webinar', description: 'Vom Einladen bis zum Nachfassen' },
-  { key: 'kurs', label: 'Kurs & Training', description: 'Start, Zugang, Motivation, Zertifikat' },
-  { key: 'rechnung', label: 'Rechnung & Zahlung', description: 'Versand, Erinnerung, Mahnung, Bestätigung' },
-  { key: 'feiertage', label: 'Feiertage & Saison', description: 'Grüße, Öffnungszeiten, Aktionstage' },
-  { key: 'b2b', label: 'B2B & Vertrieb', description: 'Ansprache, Fallstudie, Nachfassen' },
-  { key: 'coach', label: 'Coach & Beratung', description: 'Kennenlernen, Impulse, Kundenstimmen' },
-  { key: 'handwerk', label: 'Handwerk & Dienstleistung', description: 'Termin, Angebot, Wartung, Bewertung' },
-  { key: 'ecommerce', label: 'E-Commerce', description: 'Bestellung, Warenkorb, Versand, Nachkauf' },
-  { key: 'feedback', label: 'Feedback & Reaktivierung', description: 'Umfragen und Rückgewinnung' },
+  { key: 'newsletter', label: 'Boletim Informativo', description: 'Envio regular para sua lista de contatos' },
+  { key: 'angebot', label: 'Ofertas & Descontos', description: 'Promoções, cupons e condições especiais' },
+  { key: 'willkommen', label: 'Boas-vindas', description: 'Primeira impressão após o cadastro ou compra' },
+  { key: 'event', label: 'Eventos & Convites', description: 'Convites, lembretes e agradecimentos' },
+  { key: 'webinar', label: 'Webinars & Lives', description: 'Do convite ao pós-evento e recuperação' },
+  { key: 'kurs', label: 'Cursos & Treinamentos', description: 'Início, acessos, engajamento e conclusão' },
+  { key: 'rechnung', label: 'Faturamento & Cobrança', description: 'Envio de faturas, lembretes e confirmações' },
+  { key: 'feiertage', label: 'Datas Comemorativas & Sazonal', description: 'Mensagens comemorativas e campanhas de época' },
+  { key: 'b2b', label: 'B2B & Comercial', description: 'Prospecção, estudos de caso e follow-up' },
+  { key: 'coach', label: 'Mentoria & Consultoria', description: 'Sessões estratégicas, depoimentos e insights' },
+  { key: 'handwerk', label: 'Serviços & Negócios Locais', description: 'Agendamentos, orçamentos e avaliações' },
+  { key: 'ecommerce', label: 'E-Commerce & Varejo', description: 'Carrinho abandonado, pedido, envio e recompra' },
+  { key: 'feedback', label: 'Feedback & Reativação', description: 'Pesquisas de NPS e reengajamento de base' },
 ];
 
 export const TEMPLATES: GalleryTemplate[] = [...NEWSLETTER, ...ANGEBOT, ...WILLKOMMEN, ...EVENT, ...WEBINAR, ...KURS, ...RECHNUNG, ...FEIERTAGE, ...B2B, ...COACH, ...HANDWERK, ...ECOMMERCE, ...FEEDBACK];

@@ -48,8 +48,8 @@ const kpi = (preset: string, x: number, extra: Record<string, unknown> = {}) => 
 export const STARTERS: Starter[] = [
   {
     key: 'solo-cockpit',
-    name: 'Solo-Cockpit',
-    description: 'Alles für den Tag auf einen Blick: Kennzahlen, deine Aufgaben, Termine, Posteingang und Schnellaktionen.',
+    name: 'Cockpit Individual',
+    description: 'Tudo do seu dia em um só lugar: métricas-chave, suas tarefas, compromissos, caixa de entrada e ações rápidas.',
     icon: 'house',
     accent: 'blau',
     widgets: [
@@ -67,8 +67,8 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'vertrieb',
-    name: 'Vertrieb',
-    description: 'Pipeline, Prognose, Win-Rate und die Deals, die Aufmerksamkeit brauchen.',
+    name: 'Comercial & Vendas',
+    description: 'Funil de vendas, projeções, taxa de conversão e negociações prioritárias.',
     icon: 'deal',
     accent: 'grün',
     widgets: [
@@ -85,24 +85,24 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'agentur',
-    name: 'Agentur-Übersicht',
-    description: 'Kunden, Umsatz und Auslastung im Blick: Kontakte, Rechnungen, Abos, Tickets und die neuesten Gespräche.',
+    name: 'Visão Geral da Agência',
+    description: 'Clientes, faturamento e capacidade: contatos, faturas, assinaturas e histórico recente.',
     icon: 'company',
     accent: 'violett',
     widgets: [kpi('new_contacts', 0), kpi('open_invoices', 3), kpi('mrr', 6), kpi('tickets_open', 9), w('chart', 0, 2, 6, 4, { preset: 'revenue_by_month' }), w('chart', 6, 2, 6, 4, { preset: 'leads_by_source', viz: 'donut' }), w('list', 0, 6, 6, 4, { entity: 'deals', status: 'open', sort: 'recent', limit: 8 }, 'Aktuelle Deals'), w('inbox', 6, 6, 6, 4, { limit: 7 }), w('tasks', 0, 10, 6, 4, { due: 'overdue', mine: false }, 'Überfällige Aufgaben im Team'), w('list', 6, 10, 6, 4, { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 8 })],
   },
   {
     key: 'service',
-    name: 'Service',
-    description: 'Tickets, Fristen und Zufriedenheit: was offen ist, was brennt und wie es läuft.',
+    name: 'Atendimento & Suporte',
+    description: 'Chamados, prazos de SLA e satisfação: o que está aberto, urgente e em andamento.',
     icon: 'ticket',
     accent: 'orange',
     widgets: [kpi('tickets_open', 0), kpi('ticket_sla', 3), kpi('csat', 6), kpi('unread_conversations', 9), w('list', 0, 2, 6, 5, { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 10 }, 'Offene Tickets'), w('chart', 6, 2, 6, 5, { preset: 'tickets_by_week' }), w('inbox', 0, 7, 6, 4, { limit: 6, only_unread: true }), w('chart', 6, 7, 3, 4, { preset: 'tickets_by_kind' }), w('notes', 9, 7, 3, 4, { text: '**Regeln für dringende Tickets**\n\n1. Innerhalb einer Stunde antworten\n2. Bei Ausfall: Team informieren\n3. Nach der Lösung nachfragen' }, 'Eskalation')],
   },
   {
     key: 'projekte',
-    name: 'Projekte',
-    description: 'Aufgaben, Termine und Fristen der Projektplanung – wer hat was, was ist überfällig.',
+    name: 'Gestão de Projetos',
+    description: 'Tarefas, prazos e entregas do planejamento de projetos — quem faz o que e o que está pendente.',
     icon: 'project',
     accent: 'türkis',
     widgets: [kpi('open_tasks', 0), kpi('overdue_tasks', 3), kpi('tasks_done', 6), kpi('appointments', 9), w('tasks', 0, 2, 6, 5, { due: 'week', mine: false, limit: 10 }, 'Fällig in den nächsten 7 Tagen'), w('chart', 6, 2, 6, 5, { preset: 'tasks_by_user' }), w('agenda', 0, 7, 6, 4, { days: 10 }), w('tasks', 6, 7, 6, 4, { due: 'today_overdue', mine: true }, 'Meine Aufgaben')],

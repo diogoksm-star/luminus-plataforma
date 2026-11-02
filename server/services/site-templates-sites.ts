@@ -38,7 +38,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'coach',
     name: 'Coach & Beratung',
-    category: 'Dienstleistung',
+    category: 'Prestação de Serviços',
     kind: 'website',
     description: 'Persönliche Website für Coaches, Trainer und Berater: Angebot, Erstgespräch buchen, Kundenstimmen.',
     tags: ['Coaching', 'Beratung', 'Termin', 'Kundenstimmen'],
@@ -122,7 +122,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'handwerk',
     name: 'Handwerksbetrieb',
-    category: 'Handwerk & Lokal',
+    category: 'Negócios Locais',
     kind: 'website',
     description: 'Meisterbetrieb mit Leistungen, Referenzen und schneller Anfrage – für Maler, Elektro, Sanitär, Dach, Tischlerei.',
     tags: ['Handwerk', 'Referenzen', 'Anfrage', 'Notdienst'],
@@ -198,7 +198,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'agentur',
     name: 'Agentur',
-    category: 'Dienstleistung',
+    category: 'Prestação de Serviços',
     kind: 'website',
     description: 'Moderne Agentur-Website mit Leistungen, Projekten, Team und Anfrage – für Marketing, Design und Web.',
     tags: ['Agentur', 'Portfolio', 'Team', 'Projekte'],
@@ -254,7 +254,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'saas',
     name: 'SaaS & Software',
-    category: 'Dienstleistung',
+    category: 'Prestação de Serviços',
     kind: 'website',
     description: 'Produktseite für Software mit Nutzenversprechen, Funktionen, Preisen, FAQ und Demo-Anfrage.',
     tags: ['Software', 'Preise', 'Demo', 'Produkt'],
@@ -310,7 +310,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'restaurant',
     name: 'Restaurant & Café',
-    category: 'Handwerk & Lokal',
+    category: 'Negócios Locais',
     kind: 'website',
     description: 'Einladende Seite für Gastronomie: Speisekarte, Öffnungszeiten, Reservierung und Anfahrt.',
     tags: ['Gastronomie', 'Speisekarte', 'Reservierung'],
@@ -352,7 +352,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'praxis',
     name: 'Praxis & Therapie',
-    category: 'Gesundheit',
+    category: 'Saúde & Clínicas',
     kind: 'website',
     description: 'Ruhige, vertrauenswürdige Seite für Arzt-, Therapie- oder Physiopraxis mit Leistungen, Team und Terminbuchung.',
     tags: ['Praxis', 'Therapie', 'Termin', 'Team'],
@@ -397,7 +397,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'immobilien',
     name: 'Immobilienmakler',
-    category: 'Immobilien',
+    category: 'Imobiliário',
     kind: 'website',
     description: 'Seriöser Auftritt für Makler: Objekte, Ablauf, Wertermittlung als Formular und Kontakt.',
     tags: ['Immobilien', 'Objekte', 'Wertermittlung'],
@@ -434,7 +434,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'kanzlei',
     name: 'Kanzlei & Steuerberatung',
-    category: 'Dienstleistung',
+    category: 'Prestação de Serviços',
     kind: 'website',
     description: 'Sachlich-moderner Auftritt für Steuerberater, Rechtsanwälte und Kanzleien mit Leistungen, Team und Erstberatung.',
     tags: ['Kanzlei', 'Steuerberater', 'Anwalt', 'Beratung'],
@@ -469,7 +469,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'fitness',
     name: 'Fitnessstudio & Personal Trainer',
-    category: 'Gesundheit',
+    category: 'Saúde & Clínicas',
     kind: 'website',
     description: 'Kraftvolle Seite für Studios und Trainer: Angebote, Preise, Probetraining buchen.',
     tags: ['Fitness', 'Probetraining', 'Mitgliedschaft'],
@@ -509,7 +509,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'fotograf',
     name: 'Fotograf & Portfolio',
-    category: 'Persönlich',
+    category: 'Marca Pessoal',
     kind: 'website',
     description: 'Reduziertes Portfolio für Fotografen und Kreative: Arbeiten, Pakete, Anfrage.',
     tags: ['Portfolio', 'Fotografie', 'Pakete'],
@@ -543,7 +543,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'salon',
     name: 'Friseur & Beauty',
-    category: 'Handwerk & Lokal',
+    category: 'Negócios Locais',
     kind: 'website',
     description: 'Freundliche Seite für Friseure, Kosmetik und Nagelstudios mit Preisliste und Online-Termin.',
     tags: ['Friseur', 'Beauty', 'Terminbuchung', 'Preisliste'],
@@ -581,7 +581,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'verein',
     name: 'Verein & Non-Profit',
-    category: 'Persönlich',
+    category: 'Marca Pessoal',
     kind: 'website',
     description: 'Warme Seite für Vereine und Initiativen: Mitmachen, Termine, Spenden und Kontakt.',
     tags: ['Verein', 'Spenden', 'Mitmachen'],
@@ -616,7 +616,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'karriere',
     name: 'Karriere & Recruiting',
-    category: 'Dienstleistung',
+    category: 'Prestação de Serviços',
     kind: 'website',
     description: 'Arbeitgeber-Seite mit Benefits, offenen Stellen als Liste und Bewerbungsformular.',
     tags: ['Karriere', 'Stellen', 'Recruiting'],

@@ -44,7 +44,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'leadmagnet',
     name: 'Lead-Magnet (Checkliste / E-Book)',
-    category: 'Lead-Funnel',
+    category: 'Funis de Lead',
     kind: 'funnel',
     description: 'Opt-in-Seite mit Nutzenversprechen und Formular – danach die Danke-Seite. Für PDF, Checkliste, Vorlage oder Mini-Kurs.',
     tags: ['Opt-in', 'Checkliste', 'E-Mail-Liste'],
@@ -74,7 +74,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'webinar',
     name: 'Webinar-Funnel',
-    category: 'Events & Webinare',
+    category: 'Eventos & Webinars',
     kind: 'funnel',
     description: 'Anmeldung mit Countdown, Bestätigungsseite und Replay mit Angebot – für Live- und Evergreen-Webinare.',
     tags: ['Webinar', 'Anmeldung', 'Countdown', 'Replay'],
@@ -120,7 +120,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'kurs-verkauf',
     name: 'Kurs-Verkauf',
-    category: 'Verkauf & Kurse',
+    category: 'Vendas & Cursos',
     kind: 'funnel',
     description: 'Lange Verkaufsseite für Online-Kurse und Programme mit Inhalten, Stimmen, Preis, Garantie, FAQ – und Danke-Seite.',
     tags: ['Online-Kurs', 'Verkaufsseite', 'Checkout', 'Widerruf'],
@@ -153,7 +153,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'event',
     name: 'Event & Konferenz',
-    category: 'Events & Webinare',
+    category: 'Eventos & Webinars',
     kind: 'funnel',
     description: 'Landingpage für Konferenzen, Workshops und Meetups mit Programm, Referenten, Tickets und FAQ.',
     tags: ['Event', 'Tickets', 'Programm', 'Countdown'],
@@ -185,7 +185,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'link-in-bio',
     name: 'Link-in-Bio',
-    category: 'Persönlich',
+    category: 'Marca Pessoal',
     kind: 'funnel',
     description: 'Eine Seite für Instagram, TikTok und YouTube: Foto, Kurztext und deine wichtigsten Links als große Buttons.',
     tags: ['Social Media', 'Links', 'Creator'],
@@ -224,7 +224,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'newsletter',
     name: 'Newsletter-Anmeldung',
-    category: 'Lead-Funnel',
+    category: 'Funis de Lead',
     kind: 'funnel',
     description: 'Anmeldeseite für deinen Newsletter mit Nutzen, Beispielthemen und Bestätigung (Double-Opt-in).',
     tags: ['Newsletter', 'Opt-in', 'Creator'],
@@ -254,7 +254,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'podcast',
     name: 'Podcast',
-    category: 'Persönlich',
+    category: 'Marca Pessoal',
     kind: 'website',
     description: 'Seite für deinen Podcast: Folgenliste, Abo-Buttons, Über den Podcast und Gast-Anfrage.',
     tags: ['Podcast', 'Folgen', 'Abo'],
@@ -288,7 +288,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'produkt-launch',
     name: 'Produkt-Launch',
-    category: 'Verkauf & Kurse',
+    category: 'Vendas & Cursos',
     kind: 'funnel',
     description: 'Landingpage für einen Produktstart mit Countdown, Nutzen, Preis, FAQ und Danke-Seite.',
     tags: ['Launch', 'Countdown', 'Produkt', 'Checkout'],
@@ -318,7 +318,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'vsl',
     name: 'Video-Sales-Letter',
-    category: 'Verkauf & Kurse',
+    category: 'Vendas & Cursos',
     kind: 'funnel',
     description: 'Eine Seite, ein Video, ein Angebot: Headline, Video, Button – ideal für Beratung, Coaching und digitale Produkte.',
     tags: ['Video', 'Verkauf', 'Coaching'],
@@ -348,7 +348,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'termin-funnel',
     name: 'Bewerbungs- & Termin-Funnel',
-    category: 'Lead-Funnel',
+    category: 'Funis de Lead',
     kind: 'funnel',
     description: 'Für Beratung und Coaching mit höherem Preis: Interessenten bewerben sich, buchen ein Gespräch und landen auf der Bestätigungsseite.',
     tags: ['Bewerbung', 'Beratungsgespräch', 'Terminbuchung', 'High-Ticket'],

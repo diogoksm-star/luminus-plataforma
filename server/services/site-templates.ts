@@ -11,7 +11,7 @@ import type { FormKind, SiteTemplate } from './site-templates-kit.js';
  */
 
 export const TEMPLATES: SiteTemplate[] = [...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
-export const CATEGORIES = ['Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
+export const CATEGORIES = ['Prestação de Serviços', 'Negócios Locais', 'Saúde & Clínicas', 'Imobiliário', 'Vendas & Cursos', 'Eventos & Webinars', 'Funis de Lead', 'Marca Pessoal'];
 export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id);
 
 export function templateMeta(t: SiteTemplate) {

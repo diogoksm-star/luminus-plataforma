@@ -86,14 +86,14 @@ export function ProjectDocs() {
           ))}
         </div>
       ) : (
-        <p className="muted small">Noch nichts abgelegt. Claude-Artefakte, ChatGPT-Canvas und Codex-Aufgaben zu diesem Projekt erscheinen hier automatisch.</p>
+        <p className="muted small">Nenhum arquivo ou anexo adicionado ainda. Claude-Artefakte, ChatGPT-Canvas und Codex-Aufgaben zu diesem Projekt erscheinen hier automatisch.</p>
       )}
       {edit && (
         <div className="list-row" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr) auto', marginTop: 10 }}>
           <Input value={add.title} onChange={(title) => setAdd({ ...add, title })} placeholder="Titel" />
           <Input value={add.url} onChange={(url) => setAdd({ ...add, url })} placeholder="Link (claude.ai, chatgpt.com …)" />
           <button className="btn small secondary" disabled={!add.url} onClick={async () => (await act(() => api.post('/api/docs', { ...add, kind: kindOfUrl(add.url) }), 'Abgelegt')) && (setAdd({ title: '', url: '' }), docs.reload())}>
-            + Ablegen
+            + Adicionar
           </button>
         </div>
       )}
