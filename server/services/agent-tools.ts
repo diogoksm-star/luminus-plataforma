@@ -563,16 +563,16 @@ export function linksFor(name: string, args: Json, out: any): { label: string; t
     if (to && ROUTE_RE.test(to) && !links.some((l) => l.to === to)) links.push({ label, to });
   };
   const o = out && typeof out === 'object' && !Array.isArray(out) ? out : {};
-  if (typeof o.link === 'string') add('Öffnen', o.link.replace(/^\/?(app\/)?/, ''));
+  if (typeof o.link === 'string') add('Abrir', o.link.replace(/^\/?(app\/)?/, ''));
   const contactId = args.contact_id ?? o.contact_id ?? o.contact?.id ?? (/contact/.test(name) ? o.id : undefined);
-  if (contactId) add('Kontakt öffnen', `contacts/${contactId}`);
+  if (contactId) add('Abrir contato', `contacts/${contactId}`);
   const convId = args.conversation_id ?? o.conversation_id;
-  if (convId) add('Konversation öffnen', `conversations/${convId}`);
-  if (/compan/.test(name) && o.id) add('Firma öffnen', `companies/${o.id}`);
-  if (/ticket/.test(name) && (o.number || o.id)) add('Ticket öffnen', `tickets/${o.number ?? o.id}`);
-  if (/invoice/.test(name) && o.id) add('Rechnung öffnen', `invoices/${o.id}`);
-  if (/opportunit/.test(name)) add('Deals öffnen', o.pipeline_id ? `opportunities?pipeline=${o.pipeline_id}` : 'opportunities');
-  if (/task/.test(name)) add('Aufgaben öffnen', 'tasks');
+  if (convId) add('Abrir conversa', `conversations/${convId}`);
+  if (/compan/.test(name) && o.id) add('Abrir empresa', `companies/${o.id}`);
+  if (/ticket/.test(name) && (o.number || o.id)) add('Abrir ticket', `tickets/${o.number ?? o.id}`);
+  if (/invoice/.test(name) && o.id) add('Abrir fatura', `invoices/${o.id}`);
+  if (/opportunit/.test(name)) add('Abrir negócios', o.pipeline_id ? `opportunities?pipeline=${o.pipeline_id}` : 'opportunities');
+  if (/task/.test(name)) add('Abrir tarefas', 'tasks');
   if (/social/.test(name)) add('Social Planner', 'social');
   return links.slice(0, 3);
 }

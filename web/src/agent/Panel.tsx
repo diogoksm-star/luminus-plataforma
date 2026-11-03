@@ -130,7 +130,7 @@ function StatusIcon({ status }: { status: string }) {
   return <CircleX size={15} aria-label="nicht ausgeführt" />;
 }
 
-const STATUS_TEXT: Record<string, string> = { running: 'läuft …', ok: 'erledigt', error: 'Fehler', blocked: 'gesperrt (Nur lesen)', rejected: 'abgelehnt', deferred: 'zur Freigabe', pending: 'offen' };
+const STATUS_TEXT: Record<string, string> = { running: 'executando…', ok: 'concluído', error: 'Erro', blocked: 'bloqueado (somente leitura)', rejected: 'rejeitado', deferred: 'para aprovação', pending: 'pendente' };
 
 /** "query: Max · limit: 5" – the first few argument values. */
 function argSummary(args?: Record<string, unknown>) {
@@ -167,7 +167,7 @@ export function ToolCardView({ t, onNavigate }: { t: ToolCard; onNavigate: (to: 
         <div className="agent-tool-links" data-tour="agent-undo">
           {t.undo.map((u) => (
             <button key={u.id} className="btn small secondary" style={{ minHeight: 'var(--undo-hit, 44px)' }} title={u.label} aria-label={`Rückgängig: ${u.label}`} onClick={() => window.dispatchEvent(new CustomEvent('pghl:undo-do', { detail: { id: u.id } }))}>
-              <Undo2 size={14} /> Rückgängig
+              <Undo2 size={14} /> Desfazer
             </button>
           ))}
           {t.undo[0]?.notice && <span className="muted small">{t.undo[0].notice}</span>}
@@ -793,7 +793,7 @@ export function AgentPanel() {
             ref={inputRef}
             value={input}
             rows={1}
-            placeholder={confirm ? 'Oder schreib etwas anderes …' : `Frag ${agent?.name ?? 'Jarvis'} oder gib einen Auftrag …`}
+            placeholder={confirm ? 'Ou digite outra coisa…' : `Pergunte ao ${agent?.name ?? 'Jarvis'} ou dê uma ordem…`}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

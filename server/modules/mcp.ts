@@ -360,7 +360,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_dashboard',
-    title: 'Dashboard-Zahlen',
+    title: 'Métricas do Dashboard',
     description: 'Kennzahlen eines Projekts (Leads, Pipeline, Termine, Umsatz, Quellen).',
     inputSchema: obj({ ...LOC, days: { type: 'integer', description: 'Zeitraum in Tagen, Standard 30' } }, ['location_id']),
     annotations: RO,

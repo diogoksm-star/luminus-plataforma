@@ -45,7 +45,7 @@ const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type
 export const GROWTH_TOOLS: Tool[] = [
   {
     name: 'ghl_growth_review',
-    title: 'Wachstums-Review: Chancen, Risiken, Idee (Business Developer)',
+    title: 'Análise de Crescimento: Oportunidades e Riscos',
     description:
       'Der Business-Developer-Überblick für den genannten Sub-Account als JSON: kpis (Umsatz, neue Leads, gewonnene Deals und ihr Wert, Abschlussquote, Ø Deal-Größe, offene Pipeline, überfällige Forderungen – diese Woche) mit prev (Vorwoche) und deltas (in %), opportunities und risks (je bis zu drei, nach €-Wirkung sortiert: liegen gebliebene Deals, offene Angebote, unbeantwortete Leads, Upsell, Reaktivierung, überfällige Rechnungen, Deals über dem Abschlussdatum, Lead- oder Umsatzeinbruch, schwache Bewertungen, Engpässe – mit Titel, Detail, impact_eur, estimate, Link und vorbereiteter Aktion), idea (eine Wachstumsidee aus den Daten) und actions (1–3 nächste Schritte). kind "weekly" = Wochenbilanz. Gelesen mit den Rechten der Verbindung, nur lesend.',
     inputSchema: obj(
