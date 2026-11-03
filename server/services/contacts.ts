@@ -150,6 +150,23 @@ export function upsertContact(
     app.db.insert('contacts', c);
     ensureTags(app, locationId, tags);
     const contact = getContact(app, locationId, c.id)!;
+    const utmSource = String(input.utm_source || custom.utm_source || '').trim();
+    const utmCampaign = String(input.utm_campaign || custom.utm_campaign || '').trim();
+    if (utmSource || utmCampaign) {
+      try {
+        app.services.attribution?.capture?.(undefined, locationId, c.id, 'lead', {
+          params: {
+            utm_source: utmSource || 'meta',
+            utm_medium: String(input.utm_medium || custom.utm_medium || 'paid_social').trim(),
+            utm_campaign: utmCampaign,
+            utm_content: String(input.utm_content || custom.utm_content || '').trim(),
+            utm_term: String(input.utm_term || custom.utm_term || '').trim(),
+          },
+        });
+      } catch {
+        /* ignore */
+      }
+    }
     logActivity(app, locationId, c.id, 'contact.created', `Kontakt angelegt (${c.source})`);
     // Public input with a known number but another address: a contact of its own (see above); say why there are two.
     if (opts.publicInput && fields.email && fields.phone && app.db.get('SELECT 1 AS x FROM contacts WHERE location_id = ? AND phone = ? AND id <> ?', locationId, fields.phone, c.id)) {
@@ -184,6 +201,23 @@ export function upsertContact(
   app.db.update('contacts', existing.id, patch);
   ensureTags(app, locationId, newTags);
   const contact = getContact(app, locationId, existing.id)!;
+  const utmSource = String(input.utm_source || custom.utm_source || '').trim();
+  const utmCampaign = String(input.utm_campaign || custom.utm_campaign || '').trim();
+  if (utmSource || utmCampaign) {
+    try {
+      app.services.attribution?.capture?.(undefined, locationId, existing.id, 'lead', {
+        params: {
+          utm_source: utmSource || 'meta',
+          utm_medium: String(input.utm_medium || custom.utm_medium || 'paid_social').trim(),
+          utm_campaign: utmCampaign,
+          utm_content: String(input.utm_content || custom.utm_content || '').trim(),
+          utm_term: String(input.utm_term || custom.utm_term || '').trim(),
+        },
+      });
+    } catch {
+      /* ignore */
+    }
+  }
   if (!opts.quiet) {
     app.events.emit(locationId, 'contact.updated', { contactId: contact.id, contact, previous: existing });
     for (const t of newTags) app.events.emit(locationId, 'contact.tag_added', { contactId: contact.id, tag: t, contact });

@@ -136,6 +136,18 @@ export const attributionModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
     const hooks = (): AttributionHook[] => app.services.attributionHooks ?? [];
 
+    // Reconcile unlinked leads from ads_leads if attribution was missing
+    try {
+      db.run(`
+        INSERT OR IGNORE INTO attribution_contacts (contact_id, location_id, first_touch_id, first_source, first_medium, first_campaign, first_at, last_touch_id, last_source, last_medium, last_campaign, last_at, touches, updated_at)
+        SELECT al.contact_id, al.location_id, '', 'meta', 'paid_social', COALESCE(NULLIF(al.campaign_name, ''), al.campaign_id), al.created_at, '', 'meta', 'paid_social', COALESCE(NULLIF(al.campaign_name, ''), al.campaign_id), al.created_at, 1, al.created_at
+        FROM ads_leads al
+        WHERE al.contact_id IS NOT NULL AND al.contact_id NOT IN (SELECT contact_id FROM attribution_contacts)
+      `);
+    } catch {
+      /* ignore if ads_leads table is not yet created */
+    }
+
     const settingsOf = (locationId: string): AttributionSettings => {
       const s = { ...DEFAULTS, ...(app.location(locationId)?.settings.attribution ?? {}) };
       return { ...s, cookie: ['consent', 'always', 'never'].includes(s.cookie) ? s.cookie : 'consent', cookie_days: Math.min(Math.max(Math.round(num(s.cookie_days, 90)), 1), 730) };
@@ -452,7 +464,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
         const key = dims.map((_d, i) => r[`d${i}`]).join('|');
         let x = rows.get(key);
         if (!x) {
-          x = { key, source: '', medium: '', campaign: '', funnel_id: '', leads: 0, deals_won: 0, deal_value: 0, revenue_cents: 0, customers: 0 };
+          x = { key, source: '', medium: '', campaign: '', funnel_id: '', leads: 0, mqls: 0, appointments: 0, deals_won: 0, deal_value: 0, revenue_cents: 0, customers: 0 };
           if (opts.group === 'funnel') x.funnel_id = r.d0;
           else [x.source, x.medium, x.campaign] = [r.d0 ?? '', r.d1 ?? '', r.d2 ?? ''];
           rows.set(key, x);
@@ -464,6 +476,20 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
         locationId, opts.fromIso, opts.toIso,
       ))
         row(r).leads += r.n;
+      for (const r of db.all(
+        `SELECT ${sel}, COUNT(DISTINCT o.contact_id) AS n FROM opportunities o LEFT JOIN attribution_contacts a ON a.contact_id = o.contact_id
+         WHERE o.location_id = ? AND o.created_at >= ? AND o.created_at < ? GROUP BY ${grp}`,
+        locationId, opts.fromIso, opts.toIso,
+      )) {
+        row(r).mqls += r.n;
+      }
+      for (const r of db.all(
+        `SELECT ${sel}, COUNT(DISTINCT ap.id) AS n FROM appointments ap LEFT JOIN attribution_contacts a ON a.contact_id = ap.contact_id
+         WHERE ap.location_id = ? AND ap.created_at >= ? AND ap.created_at < ? GROUP BY ${grp}`,
+        locationId, opts.fromIso, opts.toIso,
+      )) {
+        row(r).appointments += r.n;
+      }
       for (const r of db.all(
         `SELECT ${sel}, COUNT(*) AS n, COALESCE(SUM(o.value), 0) AS v FROM opportunities o LEFT JOIN attribution_contacts a ON a.contact_id = o.contact_id
          WHERE o.location_id = ? AND o.status = 'won' AND COALESCE(o.closed_at, o.updated_at) >= ? AND COALESCE(o.closed_at, o.updated_at) < ? GROUP BY ${grp}`,
@@ -486,7 +512,18 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       const list = [...rows.values()]
         .map((x) => ({ ...x, funnel_name: x.funnel_id ? (funnels.get(x.funnel_id) ?? '(gelöscht)') : '', label: opts.group === 'funnel' ? (x.funnel_id ? (funnels.get(x.funnel_id) ?? '(gelöscht)') : '(kein Funnel)') : [x.source, opts.group !== 'source' ? x.medium : '', opts.group === 'campaign' ? x.campaign || '–' : ''].filter((v, i) => i === 0 || v).map(sourceLabel).join(' / ') }))
         .sort((a, b) => b.revenue_cents - a.revenue_cents || b.leads - a.leads || a.label.localeCompare(b.label));
-      const totals = list.reduce((t, x) => ({ leads: t.leads + x.leads, deals_won: t.deals_won + x.deals_won, deal_value: t.deal_value + x.deal_value, revenue_cents: t.revenue_cents + x.revenue_cents, customers: t.customers + x.customers }), { leads: 0, deals_won: 0, deal_value: 0, revenue_cents: 0, customers: 0 });
+      const totals = list.reduce(
+        (t, x) => ({
+          leads: t.leads + x.leads,
+          mqls: t.mqls + x.mqls,
+          appointments: t.appointments + x.appointments,
+          deals_won: t.deals_won + x.deals_won,
+          deal_value: t.deal_value + x.deal_value,
+          revenue_cents: t.revenue_cents + x.revenue_cents,
+          customers: t.customers + x.customers,
+        }),
+        { leads: 0, mqls: 0, appointments: 0, deals_won: 0, deal_value: 0, revenue_cents: 0, customers: 0 },
+      );
       return { rows: list, totals };
     }
     app.services.attributionReport = report;

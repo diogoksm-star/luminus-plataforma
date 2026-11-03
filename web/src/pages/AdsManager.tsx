@@ -116,6 +116,12 @@ type Row = {
     cpm_cents?: number | null;
     crm_leads: number;
     platform_leads: number;
+    mqls?: number;
+    cost_per_mql_cents?: number | null;
+    appointments?: number;
+    cost_per_appointment_cents?: number | null;
+    deals_won?: number;
+    cac_cents?: number | null;
     cpl_cents: number | null;
     cpl_platform_cents?: number | null;
     revenue_cents?: number;
@@ -135,7 +141,7 @@ function Campaigns() {
   const qs = `from=${range.from}&to=${range.to}&model=last`;
   const { data, loading, reload } = useLoad(() => api.get(`/api/ads/campaigns?${qs}`), [qs]);
   const approvals = useLoad(() => api.get<any[]>('/api/ads/approvals').catch(() => []), []);
-  const [dialog, setDialog] = useState<null | { kind: 'activate' | 'budget' | 'approve'; row?: Row; approval?: any }>(null);
+  const [dialog, setDialog] = useState<null | { kind: 'activate' | 'budget' | 'approve' | 'funnel'; row?: Row; approval?: any }>(null);
   const anyConnected = data?.connected?.meta || data?.connected?.google;
   const ref = (r: Row) => r.id ?? `${r.platform}:${r.remote_id}`;
 
@@ -302,26 +308,53 @@ function Campaigns() {
                 value={money(tot.spend_cents)}
                 sub={`CPM Médio: ${tot.cpm_cents ? money(tot.cpm_cents) : (tot.impressions ? money(Math.round((tot.spend_cents / tot.impressions) * 1000)) : '–')}`}
               />
-              <Stat
-                label="Tráfego & Eficiência"
-                value={`${int(tot.clicks)} cliques`}
-                sub={`CTR: ${pct(tot.ctr ?? (tot.impressions ? (tot.clicks / tot.impressions) * 100 : null))} · CPC: ${tot.cpc_cents ? money(tot.cpc_cents) : (tot.clicks ? money(Math.round(tot.spend_cents / tot.clicks)) : '–')}`}
-              />
-              <Stat
-                label={opView === 'sales' ? 'Vendas & Compras' : opView === 'traffic' ? 'Cliques na Meta' : 'Resultados da Meta'}
-                value={opView === 'traffic' ? `${int(tot.clicks)} cliques` : `${int(tot.platform_leads)} ${opView === 'sales' ? 'vendas' : 'leads'}`}
-                sub={`${int(tot.crm_leads)} validados no CRM · ${int(tot.clicks)} cliques`}
-              />
-              <Stat
-                label={costHeader(opView)}
-                value={tot?.platform_leads ? money(Math.round(tot.spend_cents / tot.platform_leads)) : (tot?.cpl_cents ? money(tot.cpl_cents) : '–')}
-                sub="Investimento ÷ Resultados da Meta"
-              />
-              <Stat
-                label="Receita & ROAS"
-                value={tot.revenue_cents > 0 && tot.roas ? `${tot.roas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}×` : 'Sem dados de receita'}
-                sub={tot.revenue_cents > 0 ? `Receita: ${money(tot.revenue_cents)}` : 'Aguardando checkout/vendas no CRM'}
-              />
+              {opView === 'leads' ? (
+                <>
+                  <Stat
+                    label="Leads (Meta × CRM)"
+                    value={`${int(tot.platform_leads)} na Meta`}
+                    sub={`${int(tot.crm_leads)} no CRM · CPL Meta: ${tot.platform_leads ? money(Math.round(tot.spend_cents / tot.platform_leads)) : '–'}`}
+                  />
+                  <Stat
+                    label="Qualificação (MQL)"
+                    value={`${int(tot.mqls)} MQLs`}
+                    sub={`Custo/MQL: ${tot.cost_per_mql_cents ? money(tot.cost_per_mql_cents) : (tot.mqls ? money(Math.round(tot.spend_cents / tot.mqls)) : '–')}`}
+                  />
+                  <Stat
+                    label="Agendamentos"
+                    value={`${int(tot.appointments)} reuniões`}
+                    sub={`Custo/Agend.: ${tot.cost_per_appointment_cents ? money(tot.cost_per_appointment_cents) : (tot.appointments ? money(Math.round(tot.spend_cents / tot.appointments)) : '–')}`}
+                  />
+                  <Stat
+                    label="Vendas & CAC"
+                    value={`${int(tot.deals_won)} vendas`}
+                    sub={`CAC: ${tot.cac_cents ? money(tot.cac_cents) : (tot.deals_won ? money(Math.round(tot.spend_cents / tot.deals_won)) : '–')}${tot.revenue_cents > 0 ? ` · ${money(tot.revenue_cents)}` : ''}`}
+                  />
+                </>
+              ) : (
+                <>
+                  <Stat
+                    label="Tráfego & Eficiência"
+                    value={`${int(tot.clicks)} cliques`}
+                    sub={`CTR: ${pct(tot.ctr ?? (tot.impressions ? (tot.clicks / tot.impressions) * 100 : null))} · CPC: ${tot.cpc_cents ? money(tot.cpc_cents) : (tot.clicks ? money(Math.round(tot.spend_cents / tot.clicks)) : '–')}`}
+                  />
+                  <Stat
+                    label={opView === 'sales' ? 'Vendas & Compras' : opView === 'traffic' ? 'Cliques na Meta' : 'Resultados da Meta'}
+                    value={opView === 'traffic' ? `${int(tot.clicks)} cliques` : `${int(tot.platform_leads)} ${opView === 'sales' ? 'vendas' : 'leads'}`}
+                    sub={`${int(tot.crm_leads)} validados no CRM · ${int(tot.clicks)} cliques`}
+                  />
+                  <Stat
+                    label={costHeader(opView)}
+                    value={tot?.platform_leads ? money(Math.round(tot.spend_cents / tot.platform_leads)) : (tot?.cpl_cents ? money(tot.cpl_cents) : '–')}
+                    sub="Investimento ÷ Resultados da Meta"
+                  />
+                  <Stat
+                    label="Receita & ROAS"
+                    value={tot.revenue_cents > 0 && tot.roas ? `${tot.roas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}×` : 'Sem dados de receita'}
+                    sub={tot.revenue_cents > 0 ? `Receita: ${money(tot.revenue_cents)}` : 'Aguardando checkout/vendas no CRM'}
+                  />
+                </>
+              )}
             </SortableGrid>
           )}
 
@@ -358,11 +391,16 @@ function Campaigns() {
                   )}
                 </div>
               </div>
-              {topCampaign.status === 'active' && (
-                <button className="btn small secondary" onClick={() => setDialog({ kind: 'budget', row: topCampaign })}>
-                  Ajustar Orçamento
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button className="btn small" onClick={() => setDialog({ kind: 'funnel', row: topCampaign })}>
+                  Ver Funil
                 </button>
-              )}
+                {topCampaign.status === 'active' && (
+                  <button className="btn small secondary" onClick={() => setDialog({ kind: 'budget', row: topCampaign })}>
+                    Ajustar Orçamento
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -439,13 +477,26 @@ function Campaigns() {
                       <th>Status</th>
                       <th className="num">Orçamento</th>
                       <th className="num">Gasto</th>
-                      <th className="num">Impressões</th>
-                      <th className="num">CPM</th>
-                      <th className="num">Cliques</th>
-                      <th className="num">CTR</th>
-                      <th className="num">CPC</th>
-                      <th className="num">{resultHeader(opView)}</th>
-                      <th className="num">{costHeader(opView)}</th>
+                      {opView === 'leads' ? (
+                        <>
+                          <th className="num">Leads (Meta / CRM)</th>
+                          <th className="num">CPL Meta</th>
+                          <th className="num">MQLs</th>
+                          <th className="num">Custo / MQL</th>
+                          <th className="num">Agendamentos</th>
+                          <th className="num">Vendas & CAC</th>
+                        </>
+                      ) : (
+                        <>
+                          <th className="num">Impressões</th>
+                          <th className="num">CPM</th>
+                          <th className="num">Cliques</th>
+                          <th className="num">CTR</th>
+                          <th className="num">CPC</th>
+                          <th className="num">{resultHeader(opView)}</th>
+                          <th className="num">{costHeader(opView)}</th>
+                        </>
+                      )}
                       <th />
                     </tr>
                   </thead>
@@ -468,7 +519,13 @@ function Campaigns() {
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                               <PlatformBadge platform={r.platform} />
-                              <strong>{r.name}</strong>
+                              <strong
+                                style={{ cursor: 'pointer', textDecoration: 'underline decoration-transparent hover:decoration-current' }}
+                                onClick={() => setDialog({ kind: 'funnel', row: r })}
+                                title="Clique para visualizar o funil completo"
+                              >
+                                {r.name}
+                              </strong>
                             </div>
                             <div className="muted small" style={{ fontSize: 11, marginTop: 2 }}>
                               {r.remote_id && <span>ID: {r.remote_id}</span>}
@@ -482,31 +539,84 @@ function Campaigns() {
                           </td>
                           <td className="num">{r.budget_cents ? `${money(r.budget_cents, r.currency)}${r.budget_type === 'lifetime' ? ' total' : ' / dia'}` : '–'}</td>
                           <td className="num">{m ? money(m.spend_cents, m.currency) : '–'}</td>
-                          <td className="num">{m?.impressions ? int(m.impressions) : '–'}</td>
-                          <td className="num">{cpm}</td>
-                          <td className="num">{m?.clicks ? int(m.clicks) : '–'}</td>
-                          <td className="num">{m ? pct(m.ctr) : '–'}</td>
-                          <td className="num">{cpc}</td>
-                          <td className="num">
-                            {m ? (
-                              <div>
-                                <strong style={{ fontSize: 13, color: m.platform_leads > 0 ? 'var(--text, #0f172a)' : 'inherit' }}>
-                                  {m.platform_leads} {resultLabel(r)}
-                                </strong>
-                                <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
-                                  {m.crm_leads > 0 ? (
-                                    <span style={{ color: '#16a34a' }}>✓ {m.crm_leads} no CRM</span>
-                                  ) : (
-                                    <span style={{ color: '#94a3b8' }}>0 no CRM</span>
-                                  )}
-                                </span>
-                              </div>
-                            ) : '–'}
-                          </td>
-                          <td className="num">
-                            {cpl !== '–' ? <strong>{cpl}</strong> : '–'}
-                          </td>
+                          {opView === 'leads' ? (
+                            <>
+                              <td className="num">
+                                {m ? (
+                                  <div>
+                                    <strong style={{ fontSize: 13, color: m.platform_leads > 0 ? 'var(--text, #0f172a)' : 'inherit' }}>
+                                      {m.platform_leads} leads
+                                    </strong>
+                                    <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
+                                      {m.crm_leads > 0 ? (
+                                        <span style={{ color: '#16a34a' }}>✓ {m.crm_leads} no CRM</span>
+                                      ) : (
+                                        <span style={{ color: '#94a3b8' }}>0 no CRM</span>
+                                      )}
+                                    </span>
+                                  </div>
+                                ) : '–'}
+                              </td>
+                              <td className="num">
+                                {m?.platform_leads ? <strong>{money(Math.round(m.spend_cents / m.platform_leads), m.currency)}</strong> : '–'}
+                              </td>
+                              <td className="num">
+                                <strong>{m?.mqls ?? 0}</strong>
+                              </td>
+                              <td className="num">
+                                {m?.cost_per_mql_cents ? money(m.cost_per_mql_cents, m.currency) : (m?.mqls ? money(Math.round(m.spend_cents / m.mqls), m.currency) : '–')}
+                              </td>
+                              <td className="num">
+                                <div>
+                                  <strong>{m?.appointments ?? 0}</strong>
+                                  {m?.cost_per_appointment_cents ? (
+                                    <span className="muted small" style={{ display: 'block', fontSize: 11 }}>
+                                      {money(m.cost_per_appointment_cents, m.currency)}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </td>
+                              <td className="num">
+                                <div>
+                                  <strong>{m?.deals_won ?? 0} vendas</strong>
+                                  <span className="muted small" style={{ display: 'block', fontSize: 11 }}>
+                                    {m?.cac_cents ? `CAC: ${money(m.cac_cents, m.currency)}` : (m?.deals_won ? `CAC: ${money(Math.round(m.spend_cents / m.deals_won), m.currency)}` : 'CAC: –')}
+                                  </span>
+                                </div>
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className="num">{m?.impressions ? int(m.impressions) : '–'}</td>
+                              <td className="num">{cpm}</td>
+                              <td className="num">{m?.clicks ? int(m.clicks) : '–'}</td>
+                              <td className="num">{m ? pct(m.ctr) : '–'}</td>
+                              <td className="num">{cpc}</td>
+                              <td className="num">
+                                {m ? (
+                                  <div>
+                                    <strong style={{ fontSize: 13, color: m.platform_leads > 0 ? 'var(--text, #0f172a)' : 'inherit' }}>
+                                      {m.platform_leads} {resultLabel(r)}
+                                    </strong>
+                                    <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
+                                      {m.crm_leads > 0 ? (
+                                        <span style={{ color: '#16a34a' }}>✓ {m.crm_leads} no CRM</span>
+                                      ) : (
+                                        <span style={{ color: '#94a3b8' }}>0 no CRM</span>
+                                      )}
+                                    </span>
+                                  </div>
+                                ) : '–'}
+                              </td>
+                              <td className="num">
+                                {cpl !== '–' ? <strong>{cpl}</strong> : '–'}
+                              </td>
+                            </>
+                          )}
                           <td className="ads-actions">
+                            <button className="btn small" onClick={() => setDialog({ kind: 'funnel', row: r })} title="Ver funil de conversão">
+                              Funil
+                            </button>
                             {draft ? (
                               <>
                                 <button className="btn small secondary" onClick={() => navigate(`ads/edit/${r.id}`)}>
@@ -608,6 +718,13 @@ function Campaigns() {
           </p>
         </AdsModal>
       )}
+
+      {dialog?.kind === 'funnel' && dialog.row && (
+        <FunnelDialog
+          row={dialog.row}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </>
   );
 }
@@ -667,6 +784,168 @@ function BudgetDialog({ row, onClose, onDone }: { row: Row; onClose: () => void;
         </p>
       )}
       <p className="muted small">O limite diário da subconta será respeitado. A alteração é sincronizada imediatamente com a Meta e registrada no histórico da agência.</p>
+    </AdsModal>
+  );
+}
+
+function FunnelDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+  const m = row.metrics;
+  const spend = m?.spend_cents || 0;
+  const impressions = m?.impressions || 0;
+  const clicks = m?.clicks || 0;
+  const platformLeads = m?.platform_leads || 0;
+  const crmLeads = m?.crm_leads || 0;
+  const mqls = m?.mqls || 0;
+  const appointments = m?.appointments || 0;
+  const dealsWon = m?.deals_won || 0;
+  const revenue = m?.revenue_cents || 0;
+
+  // Conversion rates
+  const ctr = impressions > 0 ? (clicks / impressions) * 100 : null;
+  const leadConvRate = clicks > 0 ? (platformLeads / clicks) * 100 : null;
+  const mqlRate = crmLeads > 0 ? (mqls / crmLeads) * 100 : null;
+  const appointmentRate = mqls > 0 ? (appointments / mqls) * 100 : null;
+  const winRate = appointments > 0 ? (dealsWon / appointments) * 100 : null;
+
+  const [copied, setCopied] = useState(false);
+  const utmUrl = `https://seusite.com.br/?utm_source=${row.platform}&utm_medium=paid_social&utm_campaign=${encodeURIComponent(row.name)}&utm_content={{ad.name}}`;
+
+  const copyUrl = () => {
+    navigator.clipboard?.writeText(utmUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 3000);
+  };
+
+  return (
+    <AdsModal
+      title={`Funil Completo — ${row.name}`}
+      wide
+      onClose={onClose}
+      footer={<button className="btn secondary" onClick={onClose}>Fechar</button>}
+    >
+      {/* Funnel overview banner */}
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', padding: '12px 16px', background: 'var(--bg-subtle, #f8fafc)', borderRadius: 8 }}>
+        <PlatformBadge platform={row.platform} />
+        <StatusBadge status={row.status} />
+        {row.budget_cents && <span className="small">Orçamento: <strong>{money(row.budget_cents, row.currency)}{row.budget_type === 'lifetime' ? ' total' : '/dia'}</strong></span>}
+        <span className="small">Gasto no período: <strong>{money(spend, row.currency)}</strong></span>
+        {row.goal && <span className="small muted">Objetivo: <strong>{GOAL_LABELS[row.goal] ?? row.goal}</strong></span>}
+      </div>
+
+      {/* Visual Funnel Cards */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {/* Step 1: Topo - Impressões & Cliques */}
+        <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: '12px 16px', background: '#fff' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <span style={{ fontSize: 11, textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>1. Alcance & Tráfego</span>
+              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{int(impressions)} impressões · {int(clicks)} cliques</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 600, color: '#2563eb' }}>CTR: {pct(ctr)}</div>
+              <div className="small muted">CPC: {m?.cpc_cents ? money(m.cpc_cents) : (clicks ? money(Math.round(spend / clicks)) : '–')} · CPM: {m?.cpm_cents ? money(m.cpm_cents) : (impressions ? money(Math.round((spend / impressions) * 1000)) : '–')}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Arrow */}
+        <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '-4px 0' }}>↓ {leadConvRate ? `Conversão de link em lead: ${pct(leadConvRate)}` : ''}</div>
+
+        {/* Step 2: Leads - Meta × CRM */}
+        <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: '12px 16px', background: '#fff', borderLeft: '4px solid #2563eb' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <span style={{ fontSize: 11, textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>2. Captação de Leads (Meta × CRM)</span>
+              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2, display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span>{int(platformLeads)} na Meta</span>
+                <span className="muted">→</span>
+                <span style={{ color: crmLeads > 0 ? '#16a34a' : '#64748b' }}>{int(crmLeads)} no CRM</span>
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 600 }}>CPL Meta: {platformLeads ? money(Math.round(spend / platformLeads)) : '–'}</div>
+              <div className="small muted">CPL CRM: {crmLeads ? money(Math.round(spend / crmLeads)) : '–'}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Arrow */}
+        <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '-4px 0' }}>↓ {mqlRate ? `Qualificação: ${pct(mqlRate)}` : 'Avanço para oportunidade'}</div>
+
+        {/* Step 3: Qualificação MQL */}
+        <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: '12px 16px', background: '#fff', borderLeft: '4px solid #8b5cf6' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <span style={{ fontSize: 11, textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>3. Qualificação Comercial (MQL)</span>
+              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{int(mqls)} oportunidades criadas no pipeline</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 600, color: '#7c3aed' }}>Custo por MQL: {mqls ? money(Math.round(spend / mqls)) : '–'}</div>
+              <div className="small muted">Taxa Lead → MQL: {mqlRate ? pct(mqlRate) : '–'}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Arrow */}
+        <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '-4px 0' }}>↓ {appointmentRate ? `Taxa de agendamento: ${pct(appointmentRate)}` : 'Avanço para agendamento'}</div>
+
+        {/* Step 4: Agendamentos */}
+        <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: '12px 16px', background: '#fff', borderLeft: '4px solid #f59e0b' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <span style={{ fontSize: 11, textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>4. Reuniões & Agendamentos</span>
+              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{int(appointments)} reuniões agendadas no calendário</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 600, color: '#d97706' }}>Custo por Agendamento: {appointments ? money(Math.round(spend / appointments)) : '–'}</div>
+              <div className="small muted">Taxa MQL → Reunião: {appointmentRate ? pct(appointmentRate) : '–'}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Arrow */}
+        <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '-4px 0' }}>↓ {winRate ? `Taxa de fechamento: ${pct(winRate)}` : 'Conversão em venda'}</div>
+
+        {/* Step 5: Fechamento de Vendas */}
+        <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: '12px 16px', background: '#fff', borderLeft: '4px solid #10b981' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <span style={{ fontSize: 11, textTransform: 'uppercase', color: '#64748b', fontWeight: 600 }}>5. Fechamento Comercial (Vendas Ganhas)</span>
+              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{int(dealsWon)} clientes conquistados {revenue > 0 ? `· ${money(revenue)} em receita` : ''}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 600, color: '#059669' }}>CAC: {dealsWon ? money(Math.round(spend / dealsWon)) : '–'}</div>
+              <div className="small muted">ROAS: {revenue > 0 && spend > 0 ? `${(revenue / spend).toFixed(2)}×` : 'Sem receita'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Diagnóstico Meta × CRM e Guia de UTM */}
+      <div style={{ marginTop: 20, padding: '16px 20px', borderRadius: 8, background: crmLeads > 0 ? 'rgba(34, 197, 94, 0.08)' : 'rgba(245, 158, 11, 0.08)', border: crmLeads > 0 ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)' }}>
+        <div style={{ fontWeight: 600, fontSize: 14, color: crmLeads > 0 ? '#166534' : '#92400e', marginBottom: 6 }}>
+          {crmLeads > 0 ? '✓ Atribuição Mídia → CRM Ativa' : '⚠️ Diagnóstico de Vínculo: Meta × CRM'}
+        </div>
+        <p className="small" style={{ margin: 0, color: crmLeads > 0 ? '#15803d' : '#78350f', lineHeight: 1.5 }}>
+          {crmLeads > 0
+            ? `${crmLeads} contatos foram conciliados e atribuídos a esta campanha no CRM. O avanço pelas etapas do pipeline e agendamentos está sendo acompanhado em tempo real.`
+            : `A Meta computou ${int(platformLeads)} conversões, mas nenhum contato foi criado no CRM com a UTM desta campanha. Como estas campanhas direcionam tráfego para páginas externas ou WhatsApp, os contatos precisam carregar a UTM da campanha para que o funil seja fechado automaticamente.`}
+        </p>
+
+        {!crmLeads && (
+          <div style={{ marginTop: 12, background: '#fff', border: '1px solid var(--border, #e2e8f0)', borderRadius: 6, padding: '10px 14px' }}>
+            <div className="small muted" style={{ marginBottom: 4 }}>URL parametrizada sugerida para os anúncios desta campanha:</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <code style={{ fontSize: 12, wordBreak: 'break-all', flex: 1, background: '#f1f5f9', padding: '4px 8px', borderRadius: 4 }}>
+                {utmUrl}
+              </code>
+              <button className="btn small secondary" onClick={copyUrl}>
+                {copied ? 'Copiado!' : 'Copiar URL'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </AdsModal>
   );
 }
