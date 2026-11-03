@@ -16,7 +16,7 @@ export function AdsConnections() {
     const r = p.get('oauth');
     if (!r) return;
     if (r === 'ok') toast(`${p.get('platform') === 'google' ? 'Google Ads' : 'Meta'} verbunden – jetzt Konto wählen`);
-    else toastError(new Error(p.get('msg') || 'Verbinden fehlgeschlagen'));
+    else toastError(new Error(p.get('msg') || 'Falha na conexão'));
     history.replaceState(null, '', location.pathname);
     void reload();
   }, []);

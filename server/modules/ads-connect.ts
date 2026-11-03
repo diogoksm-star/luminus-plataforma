@@ -325,25 +325,25 @@ export const adsConnectModule: Module = {
       if (!PLATFORMS.includes(platform)) throw notFound();
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage('Nicht angemeldet', 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage('Não autenticado', 'Faça login primeiro e depois tente conectar novamente.'), 401);
       let payload: StatePayload;
       try {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
-        if ((payload.p as string) !== platform || payload.u !== user.id) throw new Error('Ungültige Anfrage (state passt nicht)');
+        if ((payload.p as string) !== platform || payload.u !== user.id) throw new Error('Requisição inválida (o estado de segurança não confere)');
       } catch (e) {
-        return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
+        return html(messagePage('Falha na conexão', (e as Error).message), 400);
       }
       const pending = db.get('SELECT * FROM ads_oauth_pending WHERE nonce = ?', payload.n);
       db.run('DELETE FROM ads_oauth_pending WHERE nonce = ?', payload.n);
-      if (!pending || pending.user_id !== user.id || pending.platform !== platform || Date.parse(pending.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'Die Anmeldung ist abgelaufen oder wurde schon benutzt – bitte noch einmal verbinden' });
+      if (!pending || pending.user_id !== user.id || pending.platform !== platform || Date.parse(pending.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'A sessão de conexão expirou ou já foi utilizada. Por favor, clique em Reconectar e conclua o fluxo.' });
       const locationId: string = pending.location_id;
-      if (!canManageLocation(fullUser(user), locationId)) return back({ oauth: 'error', msg: 'Kein Zugriff auf die Einstellungen dieses Sub-Accounts' });
+      if (!canManageLocation(fullUser(user), locationId)) return back({ oauth: 'error', msg: 'Sem permissão para gerenciar as configurações desta subconta' });
       if (ctx.query.get('error')) {
         const denied = ['access_denied', 'user_denied'].includes(String(ctx.query.get('error_reason') ?? ctx.query.get('error')));
-        return back({ oauth: 'error', msg: denied ? 'Zugriff wurde nicht erlaubt' : `${platform === 'meta' ? 'Meta' : 'Google'}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
+        return back({ oauth: 'error', msg: denied ? 'Acesso cancelado ou não autorizado pelo usuário' : `${platform === 'meta' ? 'Meta' : 'Google'}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
       }
       const code = String(ctx.query.get('code') ?? '');
-      if (!code) return back({ oauth: 'error', msg: 'Kein Code erhalten' });
+      if (!code) return back({ oauth: 'error', msg: 'Nenhum código de autorização recebido da Meta' });
       try {
         if (platform === 'meta') await finishMeta(ctx, user, locationId, code, pending);
         else await finishGoogle(ctx, user, locationId, code, pending);
@@ -355,11 +355,11 @@ export const adsConnectModule: Module = {
 
     async function finishMeta(ctx: Ctx, user: any, locationId: string, code: string, pending: any) {
       const a = agencyAds(app).meta;
-      if (!a.app_id || !a.app_secret) throw new Error('Die Meta-App der Agentur fehlt');
+      if (!a.app_id || !a.app_secret) throw new Error('As credenciais do App da Meta não estão configuradas na agência');
       const t = await exchangeMetaCode(fetcher(), META_ADS_VERSION, { appId: a.app_id, appSecret: a.app_secret, redirectUri: pending.redirect_uri, code });
       const api = metaApi(fetcher(), META_ADS_VERSION, t.access_token);
       const granted = await grantedScopes(api).catch(() => [] as string[]);
-      if (!granted.includes('ads_management') && !granted.includes('ads_read')) throw new Error('Bitte beim Verbinden die Rechte für Anzeigen erlauben (ads_management und ads_read)');
+      if (!granted.includes('ads_management') && !granted.includes('ads_read')) throw new Error('Por favor, autorize as permissões de anúncios (ads_management e ads_read) ao conectar');
       const found = await discover(api);
       const cur = loadConnection(app, locationId, 'meta');
       const same = cur?.config.fb_user_id && cur.config.fb_user_id === found.user.id;
