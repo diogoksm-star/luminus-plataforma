@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, realpathSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { App, Module } from '../core/app.js';
@@ -10,6 +10,20 @@ import { notFound } from '../core/http.js';
  */
 
 const NAME = /^pghl-\d{4}-\d{2}-\d{2}(-\d{6})?\.db$/;
+
+/** Read-only deployment diagnostic: a dedicated disk mount, not a promise about backup retention. */
+export function databaseMount(path: string, mountinfo: string) {
+  const mounts = mountinfo.split('\n').flatMap(line => {
+    const [left, right] = line.split(' - ');
+    if (!right) return [];
+    const encoded = left.split(' ')[4];
+    if (!encoded) return [];
+    const mount = encoded.replace(/\\([0-7]{3})/g, (_, code: string) => String.fromCharCode(parseInt(code, 8)));
+    return path === mount || path.startsWith(mount === '/' ? '/' : `${mount}/`) ? [{ mount, filesystem: right.split(' ')[0] }] : [];
+  }).sort((a, b) => b.mount.length - a.mount.length);
+  const match = mounts[0];
+  return { mount_path: match?.mount ?? null, filesystem: match?.filesystem ?? null, dedicated_mount: !!match && match.mount !== '/' && !['overlay', 'tmpfs', 'ramfs'].includes(match.filesystem) };
+}
 
 export function backupDir(app: App) {
   return join(app.config.dataDir, 'backups');
@@ -109,6 +123,15 @@ export const backupsModule: Module = {
       }
     });
 
+    router.get('/api/admin/storage', 'admin', () => {
+      const present = existsSync(app.config.dbFile);
+      const path = present ? realpathSync(app.config.dbFile) : app.config.dbFile;
+      let mount: ReturnType<typeof databaseMount> | null = null;
+      if (process.platform === 'linux') {
+        try { mount = databaseMount(path, readFileSync('/proc/self/mountinfo', 'utf8')); } catch { /* unknown, not evidence of persistence */ }
+      }
+      return { database_exists: present, platform: process.platform, data_dir: app.config.dataDir, database_mount: mount };
+    });
     router.get('/api/admin/backups', 'admin', () => ({ dir: backupDir(app), enabled: process.env.PGHL_BACKUPS !== '0', backups: listBackups(app) }));
     router.post('/api/admin/backups', 'admin', async () => ({ name: await makeBackupAsync(app) }));
     router.get('/api/admin/backups/:name', 'admin', (ctx) => {

@@ -29,7 +29,7 @@ export class ApiError extends Error {
 /** Failed calls are announced (method, path, status, error text – never bodies) for the diagnostics of bug reports. */
 const announce = (method: string, path: string, status: number, error: string) => typeof window !== 'undefined' && window.dispatchEvent(new CustomEvent('pghl:api-error', { detail: { method, path, status, error } }));
 
-async function call<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T = any>(method: string, path: string, body?: unknown, scope = locationId): Promise<T> {
   let r: Response;
   try {
     r = await fetch(path, {
@@ -37,7 +37,7 @@ async function call<T = any>(method: string, path: string, body?: unknown): Prom
       headers: {
         'x-pghl': '1',
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(locationId ? { 'x-location-id': locationId } : {}),
+        ...(scope ? { 'x-location-id': scope } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
@@ -57,7 +57,7 @@ async function call<T = any>(method: string, path: string, body?: unknown): Prom
   }
   // The undo journal names every change it recorded in the headers: the app offers "Rückgängig" (undo/Undo.tsx).
   const undoId = method !== 'GET' ? r.headers.get('x-undo-id') : null;
-  if (undoId && typeof window !== 'undefined') {
+  if (undoId && scope === locationId && typeof window !== 'undefined') {
     const dec = (v: string | null) => {
       try {
         return v ? decodeURIComponent(v) : '';
@@ -67,12 +67,21 @@ async function call<T = any>(method: string, path: string, body?: unknown): Prom
     };
     window.dispatchEvent(new CustomEvent('pghl:undo-entry', { detail: { id: undoId, label: dec(r.headers.get('x-undo-label')), notice: dec(r.headers.get('x-undo-notice')) } }));
   }
+  if (undoId && scope !== locationId && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('pghl:announce', { detail: 'Alteração salva na conta de origem. O histórico está disponível nesse espaço.' }));
+  }
   // Live-Zusammenarbeit: a successful write – presence/client.ts tells the others on this page ("hat hier gerade gespeichert").
   if (method !== 'GET' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pghl:saved', { detail: { method, path } }));
   return localizeCatalogResponse(path, data as T);
 }
 
+/** Scope requests without changing the selected account or racing parallel loads. */
 export const api = {
+  at: (id: string) => ({
+    get: <T = any>(p: string) => call<T>('GET', p, undefined, id),
+    post: <T = any>(p: string, b: unknown = {}) => call<T>('POST', p, b, id),
+    patch: <T = any>(p: string, b: unknown = {}) => call<T>('PATCH', p, b, id),
+  }),
   get: <T = any>(p: string) => call<T>('GET', p),
   post: <T = any>(p: string, b: unknown = {}) => call<T>('POST', p, b),
   patch: <T = any>(p: string, b: unknown = {}) => call<T>('PATCH', p, b),

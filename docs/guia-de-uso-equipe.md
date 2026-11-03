@@ -14,15 +14,7 @@ Este ambiente unifica nossa gestão de tarefas, acompanhamento de clientes, funi
 
 ### 🔑 Acessos Individuais da Equipe
 
-Cada membro possui seu usuário dedicado na equipe. No primeiro acesso, utilize as credenciais abaixo e troque sua senha:
-
-| Membro | E-mail de Acesso | Função Principal | Senha Padrão Inicial |
-| :--- | :--- | :--- | :--- |
-| **Diogo Kaleo** | `diogo@luminus.ag` | Fundador / Tráfego, Dev & Posicionamento | `Luminus@2026!` |
-| **Rafael Yorik** | `rafael@luminus.ag` | Comercial & Social Selling | `Luminus@2026!` |
-| **Bruno Fabrício** | `bruno@luminus.ag` | Produtos Digitais & Inteligência Artificial | `Luminus@2026!` |
-| **Joseanna (Jô)** | `joseanna@luminus.ag` | Operações & Gestão de Entregas | `Luminus@2026!` |
-| **Guilherme Aroxo** | `guilherme@luminus.ag` | Produção de Conteúdo & Criativos | `Luminus@2026!` |
+Os usuários de Diogo, Rafael Yorik, Bruno Fabrício, Joseanna e Guilherme Aroxo já estão cadastrados. As credenciais são entregues por canal privado. Este guia não contém senhas.
 
 > [!TIP]
 > **Como alterar sua senha e perfil:**
@@ -37,7 +29,7 @@ Para manter nossa operação organizada, rápida e livre de ruídos, dividimos o
 ```mermaid
 flowchart TD
     A["luminus (Espaço Central da Agência)"] --> B["Central de Operações (/app/pm/operation)"]
-    B --> B1["Gestão Centralizada de Todas as 46 Tarefas"]
+    B --> B1["Gestão Centralizada de Tarefas das Contas Autorizadas"]
     B --> B2["Filtros por Membro da Equipe (Diogo, Rafa, Bruno, Jô, Gui)"]
     B --> B3["Filtros por Cliente & Prazos"]
 
@@ -51,10 +43,9 @@ flowchart TD
 
 ### Regra de Ouro da Equipe ⚠️
 > [!IMPORTANT]
-> **As tarefas da equipe NUNCA ficam espalhadas dentro das subcontas dos clientes.**
-> Toda e qualquer tarefa da equipe (criação de criativos, campanhas, páginas, revisões, testes de tracking e automações) vive **exclusivamente na Central da Luminus** (`/app/pm/operation`).
-> 
-> As **subcontas de clientes** servem apenas como repositórios técnicos isolados para funis, formulários, tags e conexões de leads de cada cliente.
+> A central reúne tarefas da luminus e dos clientes aos quais o usuário tem acesso. Cada tarefa permanece em sua conta de origem; filtros e contagens usam os projetos atuais. Abertura de detalhes de outra conta troca para o espaço correspondente.
+>
+> As subcontas também mantêm dados e integrações isolados. Consultar tarefas na central não conecta serviços externos nem substitui os CRMs existentes.
 
 ---
 
