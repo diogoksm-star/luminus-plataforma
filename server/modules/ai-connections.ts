@@ -158,12 +158,12 @@ export const aiConnectionsModule: Module = {
             webhook_secret: null,
             capabilities: JSON.stringify(['text', 'vision', 'image', 'embeddings', 'audio_tts', 'stt']),
             models: JSON.stringify({
-              text: 'gemini-2.5-flash',
-              vision: 'gemini-2.5-flash',
+              text: 'gemini-flash-latest',
+              vision: 'gemini-flash-latest',
               image: 'imagen-4.0-generate-001',
               embeddings: 'gemini-embedding-001',
               audio_tts: 'gemini-2.5-flash-preview-tts',
-              stt: 'gemini-2.5-flash',
+              stt: 'gemini-flash-latest',
             }),
             enabled: 1,
             options: JSON.stringify({}),
@@ -179,13 +179,13 @@ export const aiConnectionsModule: Module = {
           const curRouting = json<Record<string, any>>(db.get("SELECT data FROM ai_routing WHERE scope = 'agency'")?.data, {});
           const updated = {
             ...curRouting,
-            agent: curRouting.agent ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash', fallbacks: ['gemini-2.5-pro'] },
-            quick_text: curRouting.quick_text ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
-            summary: curRouting.summary ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
-            vision: curRouting.vision ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
+            agent: curRouting.agent ?? { connection_id: 'aic_gemini_global', model: 'gemini-flash-latest', fallbacks: ['gemini-3.8-flash', 'gemini-pro-latest'] },
+            quick_text: curRouting.quick_text ?? { connection_id: 'aic_gemini_global', model: 'gemini-flash-latest' },
+            summary: curRouting.summary ?? { connection_id: 'aic_gemini_global', model: 'gemini-flash-latest' },
+            vision: curRouting.vision ?? { connection_id: 'aic_gemini_global', model: 'gemini-flash-latest' },
             image: curRouting.image ?? { connection_id: 'aic_gemini_global', model: 'imagen-4.0-generate-001' },
             audio_tts: curRouting.audio_tts ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash-preview-tts' },
-            stt: curRouting.stt ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
+            stt: curRouting.stt ?? { connection_id: 'aic_gemini_global', model: 'gemini-flash-latest' },
             embeddings: curRouting.embeddings ?? { connection_id: 'aic_gemini_global', model: 'gemini-embedding-001' },
           };
           db.run("INSERT INTO ai_routing (scope, data, updated_at) VALUES ('agency', ?, ?) ON CONFLICT(scope) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", JSON.stringify(updated), now());
@@ -228,7 +228,7 @@ export const aiConnectionsModule: Module = {
         auth_header: '',
         extraHeaders: {},
         capabilities: (presetById(provider)?.capabilities ?? ['text', 'vision']) as Capability[],
-        models: { text: model, vision: model, image: 'imagen-4.0-generate-001', audio_tts: 'gemini-2.5-flash-preview-tts', stt: 'gemini-2.5-flash' },
+        models: { text: model, vision: model, image: 'imagen-4.0-generate-001', audio_tts: 'gemini-2.5-flash-preview-tts', stt: 'gemini-flash-latest' },
         enabled: true,
         options: {},
         implicit: true,

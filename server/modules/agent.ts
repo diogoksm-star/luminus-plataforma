@@ -424,7 +424,7 @@ export const agentModule: Module = {
       const own = wanted === 'sub:chatgpt';
       const resolved = own ? (app.services.aiSubscriptions?.resolveFor({ user, locationId: locId, usage: 'agent', automatic: o.automatic, via: o.baseCtx?.via }) as Resolved | null) : resolveTarget(locId, wanted);
       if (own && !resolved) throw new HttpError(409, 'Dein ChatGPT-Abo ist nicht verbunden, nicht für den Agenten freigegeben oder hier nicht erlaubt (nur du selbst, im Browser-Chat). Prüfe Einstellungen → KI-Anbieter.');
-      if (!resolved) throw new HttpError(409, 'Kein Text-Modell verbunden. Bitte unter Einstellungen → KI-Anbieter (BYOK) eine Verbindung anlegen – z. B. OpenAI, Anthropic, Gemini, OpenRouter, Groq oder ein lokales Modell (Ollama).');
+      if (!resolved) throw new HttpError(409, 'Nenhum modelo de IA conectado. Acesse Configurações → Provedores de IA (BYOK) para conectar o Google Gemini, ou adicione PGHL_GEMINI_API_KEY no Render.');
       // A model picked in the chat beats the agent's own model choice.
       const conn: Resolved = { ...resolved, model: (o.connection ? '' : ac.model) || resolved.model };
       let tools = toolsFor(withExternal(toolCatalog(app, user, { webFetch: cfg.webFetch }), o.external ?? []), cfg.tools, cfg.mode);
