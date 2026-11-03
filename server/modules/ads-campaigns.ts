@@ -222,7 +222,10 @@ export const adsCampaignsModule: Module = {
       cpl_cents: r.cpl_cents,
       cpl_platform_cents: r.cpl_platform_cents ?? (r.platform_leads ? Math.round(r.spend_cents / r.platform_leads) : null),
       revenue_cents: r.revenue_cents,
+      deal_value_cents: r.deal_value_cents ?? 0,
+      effective_revenue_cents: r.effective_revenue_cents ?? r.revenue_cents ?? 0,
       roas: r.roas,
+      roas_type: r.roas_type ?? 'none',
       currency: r.currency,
     });
 

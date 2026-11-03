@@ -221,16 +221,17 @@ export const adsModule: Module = {
       const attr = app.services.attributionReport?.(locationId, { fromIso: zonedToUtc(from, '00:00', tz).toISOString(), toIso: new Date(zonedToUtc(to, '00:00', tz).getTime() + 864e5).toISOString(), group: 'campaign', model });
       // Key: platform of the utm_source (meta/google, '' = unknown) + campaign name or id in lower case.
       const platformOf = (source: string): string => (/^(facebook|fb|instagram|ig|meta|messenger|audience_network)$/.test(source) ? 'meta' : /^(google|adwords|youtube|gads)$/.test(source) ? 'google' : '');
-      const byCampaign = new Map<string, { leads: number; mqls: number; appointments: number; revenue_cents: number; deals_won: number }>();
+      const byCampaign = new Map<string, { leads: number; mqls: number; appointments: number; revenue_cents: number; deal_value: number; deals_won: number }>();
       for (const r of attr?.rows ?? []) {
         const k = String(r.campaign ?? '').trim().toLowerCase();
         if (!k) continue;
         const key = `${platformOf(String(r.source ?? ''))}|${k}`;
-        const x = byCampaign.get(key) ?? { leads: 0, mqls: 0, appointments: 0, revenue_cents: 0, deals_won: 0 };
+        const x = byCampaign.get(key) ?? { leads: 0, mqls: 0, appointments: 0, revenue_cents: 0, deal_value: 0, deals_won: 0 };
         x.leads += r.leads;
         x.mqls += r.mqls ?? 0;
         x.appointments += r.appointments ?? 0;
         x.revenue_cents += r.revenue_cents;
+        x.deal_value += r.deal_value ?? 0;
         x.deals_won += r.deals_won;
         byCampaign.set(key, x);
       }
@@ -239,7 +240,7 @@ export const adsModule: Module = {
         const names = [...new Set([String(c.campaign_id).toLowerCase(), String(c.campaign_name).trim().toLowerCase()])];
         // Same platform first; campaigns tagged with another source (e.g. "partner") match by name alone.
         const keys = [...names.map((k) => `${c.platform}|${k}`), ...names.map((k) => `|${k}`)];
-        const crm = { leads: 0, mqls: 0, appointments: 0, revenue_cents: 0, deals_won: 0 };
+        const crm = { leads: 0, mqls: 0, appointments: 0, revenue_cents: 0, deal_value: 0, deals_won: 0 };
         for (const k of keys) {
           const m = byCampaign.get(k);
           if (!m || used.has(k)) continue;
@@ -248,8 +249,12 @@ export const adsModule: Module = {
           crm.mqls += m.mqls;
           crm.appointments += m.appointments;
           crm.revenue_cents += m.revenue_cents;
+          crm.deal_value += m.deal_value;
           crm.deals_won += m.deals_won;
         }
+        const dealValCents = Math.round(crm.deal_value * 100);
+        const effectiveRev = crm.revenue_cents || dealValCents;
+        const roasType = crm.revenue_cents > 0 ? 'paid' : dealValCents > 0 ? 'pipeline' : 'none';
         return {
           ...c,
           crm_leads: crm.leads,
@@ -257,12 +262,15 @@ export const adsModule: Module = {
           appointments: crm.appointments,
           deals_won: crm.deals_won,
           revenue_cents: crm.revenue_cents,
+          deal_value_cents: dealValCents,
+          effective_revenue_cents: effectiveRev,
           cpl_cents: crm.leads ? Math.round(c.spend_cents / crm.leads) : null,
           cpl_platform_cents: c.platform_leads ? Math.round(c.spend_cents / c.platform_leads) : null,
           cost_per_mql_cents: crm.mqls ? Math.round(c.spend_cents / crm.mqls) : null,
           cost_per_appointment_cents: crm.appointments ? Math.round(c.spend_cents / crm.appointments) : null,
           cac_cents: crm.deals_won ? Math.round(c.spend_cents / crm.deals_won) : null,
-          roas: c.spend_cents && crm.revenue_cents > 0 ? Math.round((crm.revenue_cents / c.spend_cents) * 100) / 100 : null,
+          roas: c.spend_cents && effectiveRev > 0 ? Math.round((effectiveRev / c.spend_cents) * 100) / 100 : null,
+          roas_type: roasType,
           ctr: c.impressions ? Math.round((c.clicks / c.impressions) * 10000) / 100 : null,
           cpc_cents: c.clicks ? Math.round(c.spend_cents / c.clicks) : null,
           cpm_cents: c.impressions ? Math.round((c.spend_cents / c.impressions) * 1000) : null,
@@ -278,9 +286,10 @@ export const adsModule: Module = {
           mqls: s.mqls + r.mqls,
           appointments: s.appointments + r.appointments,
           deals_won: s.deals_won + r.deals_won,
+          deal_value_cents: s.deal_value_cents + (r.deal_value_cents || 0),
           revenue_cents: s.revenue_cents + r.revenue_cents,
         }),
-        { spend_cents: 0, impressions: 0, clicks: 0, platform_leads: 0, crm_leads: 0, mqls: 0, appointments: 0, deals_won: 0, revenue_cents: 0 },
+        { spend_cents: 0, impressions: 0, clicks: 0, platform_leads: 0, crm_leads: 0, mqls: 0, appointments: 0, deals_won: 0, deal_value_cents: 0, revenue_cents: 0 },
       );
       const days = db.all('SELECT date, SUM(spend_cents) AS spend_cents, SUM(clicks) AS clicks FROM ads_daily WHERE location_id = ? AND date >= ? AND date <= ? GROUP BY date ORDER BY date', locationId, from, to);
       return {
@@ -292,12 +301,14 @@ export const adsModule: Module = {
         days,
         totals: {
           ...t,
+          effective_revenue_cents: t.revenue_cents || t.deal_value_cents,
           cpl_cents: t.crm_leads ? Math.round(t.spend_cents / t.crm_leads) : null,
           cpl_platform_cents: t.platform_leads ? Math.round(t.spend_cents / t.platform_leads) : null,
           cost_per_mql_cents: t.mqls ? Math.round(t.spend_cents / t.mqls) : null,
           cost_per_appointment_cents: t.appointments ? Math.round(t.spend_cents / t.appointments) : null,
           cac_cents: t.deals_won ? Math.round(t.spend_cents / t.deals_won) : null,
-          roas: t.spend_cents && t.revenue_cents > 0 ? Math.round((t.revenue_cents / t.spend_cents) * 100) / 100 : null,
+          roas: t.spend_cents && (t.revenue_cents > 0 || t.deal_value_cents > 0) ? Math.round(((t.revenue_cents || t.deal_value_cents) / t.spend_cents) * 100) / 100 : null,
+          roas_type: t.revenue_cents > 0 ? 'paid' : t.deal_value_cents > 0 ? 'pipeline' : 'none',
           ctr: t.impressions ? Math.round((t.clicks / t.impressions) * 10000) / 100 : null,
           cpc_cents: t.clicks ? Math.round(t.spend_cents / t.clicks) : null,
           cpm_cents: t.impressions ? Math.round((t.spend_cents / t.impressions) * 1000) : null,

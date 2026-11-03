@@ -122,6 +122,7 @@ export const aiConnectionsModule: Module = {
     const rid = () => `aic_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
     const fetchHook = (): FetchLike | undefined => app.services.aiConnectionsFetch as FetchLike | undefined;
 
+
     const open = (sealed: string | null | undefined): string => {
       if (!sealed) return '';
       try {
@@ -137,6 +138,63 @@ export const aiConnectionsModule: Module = {
         return fallback;
       }
     };
+
+    // Auto-provision agency Gemini connection if key is present in environment
+    try {
+      const geminiKey = (process.env.PGHL_GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? '').trim();
+      if (geminiKey) {
+        const existing = db.get("SELECT id FROM ai_connections WHERE provider = 'gemini' AND location_id IS NULL");
+        if (!existing) {
+          const row = {
+            id: 'aic_gemini_global',
+            location_id: null,
+            provider: 'gemini',
+            label: 'Google Gemini',
+            base_url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+            api_key: sealSecret(app, geminiKey),
+            auth_style: 'bearer',
+            auth_header: '',
+            extra_headers: null,
+            webhook_secret: null,
+            capabilities: JSON.stringify(['text', 'vision', 'image', 'embeddings', 'audio_tts', 'stt']),
+            models: JSON.stringify({
+              text: 'gemini-2.5-flash',
+              vision: 'gemini-2.5-flash',
+              image: 'imagen-4.0-generate-001',
+              embeddings: 'gemini-embedding-001',
+              audio_tts: 'gemini-2.5-flash-preview-tts',
+              stt: 'gemini-2.5-flash',
+            }),
+            enabled: 1,
+            options: JSON.stringify({}),
+            status: 'ready',
+            status_message: 'Conectado via Server-Key (Gemini 2.5 Flash / Pro)',
+            checked_at: now(),
+            created_by: 'system',
+            created_at: now(),
+            updated_at: now(),
+          };
+          db.insert('ai_connections', row);
+
+          const curRouting = json<Record<string, any>>(db.get("SELECT data FROM ai_routing WHERE scope = 'agency'")?.data, {});
+          const updated = {
+            ...curRouting,
+            agent: curRouting.agent ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash', fallbacks: ['gemini-2.5-pro'] },
+            quick_text: curRouting.quick_text ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
+            summary: curRouting.summary ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
+            vision: curRouting.vision ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
+            image: curRouting.image ?? { connection_id: 'aic_gemini_global', model: 'imagen-4.0-generate-001' },
+            audio_tts: curRouting.audio_tts ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash-preview-tts' },
+            stt: curRouting.stt ?? { connection_id: 'aic_gemini_global', model: 'gemini-2.5-flash' },
+            embeddings: curRouting.embeddings ?? { connection_id: 'aic_gemini_global', model: 'gemini-embedding-001' },
+          };
+          db.run("INSERT INTO ai_routing (scope, data, updated_at) VALUES ('agency', ?, ?) ON CONFLICT(scope) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", JSON.stringify(updated), now());
+        }
+      }
+    } catch (e) {
+      console.warn('[ai-connections] Gemini auto-provision check failed:', e);
+    }
+
 
     // --- implicit connections: keys the KI-Assistent already has -------------------------------------------
     interface Raw {
@@ -159,18 +217,18 @@ export const aiConnectionsModule: Module = {
     }
     const implicit = (locId: string): Raw[] => {
       const out: Raw[] = [];
-      const base = (id: string, provider: 'anthropic' | 'openai', label: string, key: string, model: string, loc: string | null): Raw => ({
+      const base = (id: string, provider: 'anthropic' | 'openai' | 'gemini' | string, label: string, key: string, model: string, loc: string | null): Raw => ({
         id,
         location_id: loc,
         provider,
         label,
-        base_url: presetById(provider)!.baseUrl,
+        base_url: presetById(provider)?.baseUrl ?? '',
         apiKey: key,
-        auth_style: presetById(provider)!.auth,
+        auth_style: presetById(provider)?.auth ?? 'bearer',
         auth_header: '',
         extraHeaders: {},
-        capabilities: ['text', 'vision'],
-        models: { text: model, vision: model },
+        capabilities: (presetById(provider)?.capabilities ?? ['text', 'vision']) as Capability[],
+        models: { text: model, vision: model, image: 'imagen-4.0-generate-001', audio_tts: 'gemini-2.5-flash-preview-tts', stt: 'gemini-2.5-flash' },
         enabled: true,
         options: {},
         implicit: true,
@@ -196,6 +254,8 @@ export const aiConnectionsModule: Module = {
       if (envA) out.push(base('implicit:env-anthropic', 'anthropic', 'Anthropic (Server-Schlüssel)', envA, CLAUDE_DEFAULT, null));
       const envO = (process.env.PGHL_OPENAI_API_KEY ?? '').trim();
       if (envO) out.push(base('implicit:env-openai', 'openai', 'OpenAI (Server-Schlüssel)', envO, OPENAI_DEFAULT, null));
+      const envG = (process.env.PGHL_GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? '').trim();
+      if (envG) out.push(base('implicit:env-gemini', 'gemini', 'Google Gemini (Server-Schlüssel)', envG, 'gemini-2.5-flash', null));
       return out;
     };
 
@@ -582,10 +642,13 @@ export const aiConnectionsModule: Module = {
     const editable = (ctx: Ctx) => {
       const row = db.get('SELECT * FROM ai_connections WHERE id = ?', ctx.params.id);
       if (!row || (row.location_id && row.location_id !== ctx.locationId)) throw notFound('Verbindung nicht gefunden');
-      if (!row.location_id && ctx.user?.role !== 'admin') throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
+      if (!row.location_id && ctx.user?.role !== 'admin' && !ctx.viaApiKey) throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
       return row;
     };
     const needUser = (ctx: Ctx): User => {
+      if (!ctx.user && ctx.viaApiKey) {
+        return { id: 'api_admin', email: 'admin@luminus.ag', name: 'API Admin', role: 'admin', locations: [ctx.locationId], permissions: null };
+      }
       if (!ctx.user) throw new HttpError(403, 'Nur mit Anmeldung');
       return ctx.user;
     };

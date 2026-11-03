@@ -125,10 +125,168 @@ type Row = {
     cpl_cents: number | null;
     cpl_platform_cents?: number | null;
     revenue_cents?: number;
+    deal_value_cents?: number;
+    effective_revenue_cents?: number;
     roas?: number | null;
+    roas_type?: 'paid' | 'pipeline' | 'none';
     currency: string;
   } | null;
 };
+
+function JarvisAdAlerts({
+  campaigns,
+  totals,
+  onOpenBudget,
+  onOpenFunnel,
+  onOpenUtmDiagnostic,
+}: {
+  campaigns: Row[];
+  totals: any;
+  onOpenBudget: (r: Row) => void;
+  onOpenFunnel: (r: Row) => void;
+  onOpenUtmDiagnostic: (r?: Row) => void;
+}) {
+  const activeWithLeads = campaigns.filter(
+    (c) => c.status === 'active' && ((c.metrics?.platform_leads || 0) > 0 || (c.metrics?.crm_leads || 0) > 0)
+  );
+
+  const scaleCandidate = useMemo(() => {
+    if (!activeWithLeads.length) {
+      const anyActive = campaigns.filter((c) => c.status === 'active');
+      return anyActive.length ? anyActive[0] : null;
+    }
+    return [...activeWithLeads].sort((a, b) => {
+      const cpla = a.metrics?.cpl_platform_cents ?? (a.metrics?.platform_leads ? a.metrics.spend_cents / a.metrics.platform_leads : 999999);
+      const cplb = b.metrics?.cpl_platform_cents ?? (b.metrics?.platform_leads ? b.metrics.spend_cents / b.metrics.platform_leads : 999999);
+      return cpla - cplb;
+    })[0];
+  }, [campaigns, activeWithLeads]);
+
+  const trackingAlert = (totals?.platform_leads || 0) > 0 && (totals?.crm_leads || 0) === 0;
+  const bleedCampaigns = campaigns.filter(
+    (c) => c.status === 'active' && (c.metrics?.spend_cents || 0) > 10000 && (c.metrics?.platform_leads || 0) === 0 && (c.metrics?.crm_leads || 0) === 0
+  );
+
+  const askJarvis = (promptText: string) => {
+    window.dispatchEvent(new CustomEvent('pghl:agent', { detail: { prompt: promptText } }));
+  };
+
+  const avgCpl = totals?.platform_leads ? Math.round(totals.spend_cents / totals.platform_leads) : 0;
+  const candLeads = scaleCandidate?.metrics?.platform_leads || 0;
+  const candCpl = scaleCandidate?.metrics?.cpl_platform_cents ?? (candLeads ? Math.round(scaleCandidate!.metrics!.spend_cents / candLeads) : 0);
+  const candShare = totals?.platform_leads && candLeads ? Math.round((candLeads / totals.platform_leads) * 100) : 0;
+
+  return (
+    <div
+      className="card"
+      style={{
+        padding: '16px 20px',
+        marginTop: 16,
+        marginBottom: 20,
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+        border: '1px solid #e2e8f0',
+        borderRadius: 12,
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid #edf2f7', paddingBottom: 12, marginBottom: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 22 }}>🤖</span>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span>Jarvis AI · Diagnóstico & Alertas Estratégicos</span>
+              <Badge tone="yellow">Gemini Ativo</Badge>
+            </div>
+            <div className="muted small" style={{ fontSize: 12 }}>
+              Monitoramento contínuo de custo por lead, verificação Meta × CRM e oportunidades de escala.
+            </div>
+          </div>
+        </div>
+        <button
+          className="btn small secondary"
+          style={{ display: 'flex', alignItems: 'center', gap: 6, borderColor: '#cbd5e1' }}
+          onClick={() =>
+            askJarvis(
+              `Jarvis, elabore uma análise executiva dos anúncios da conta atual:
+- Investimento Total: ${money(totals?.spend_cents || 0)}
+- Leads na Meta: ${totals?.platform_leads || 0} (CPL Médio: ${avgCpl ? money(avgCpl) : '–'})
+- Leads no CRM: ${totals?.crm_leads || 0}
+${scaleCandidate ? `- Campanha Destaque: "${scaleCandidate.name}" (${candLeads} leads a ${money(candCpl)} por lead, ${candShare}% da conta)` : ''}
+Quais devem ser as prioridades operacionais para escalar e corrigir o rastreamento?`
+            )
+          }
+          title="Abrir o assistente Jarvis para conversar sobre estes anúncios"
+        >
+          <span>💬</span> <strong>Perguntar ao Jarvis</strong>
+        </button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
+        {scaleCandidate && (
+          <div style={{ padding: '12px 16px', background: '#ffffff', borderRadius: 8, border: '1px solid #bfdbfe', borderLeft: '4px solid #2563eb' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#1d4ed8' }}>🚀 Oportunidade de Escala</span>
+              <StatusBadge status={scaleCandidate.status} />
+            </div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#0f172a' }}>{scaleCandidate.name}</div>
+            <div className="muted small" style={{ marginTop: 4, lineHeight: 1.5 }}>
+              Gerou <strong>{candLeads} leads</strong> a <strong>{money(candCpl)}</strong> por lead ({candShare}% do volume total). Custo{' '}
+              {avgCpl > candCpl ? `${(avgCpl / candCpl).toFixed(1)}× menor que a média (${money(avgCpl)})` : 'altamente competitivo'}.
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button className="btn small" onClick={() => onOpenBudget(scaleCandidate)}>
+                Ajustar Orçamento (+20%)
+              </button>
+              <button className="btn small secondary" onClick={() => onOpenFunnel(scaleCandidate)}>
+                Ver Funil
+              </button>
+            </div>
+          </div>
+        )}
+
+        {trackingAlert ? (
+          <div style={{ padding: '12px 16px', background: '#fffbeb', borderRadius: 8, border: '1px solid #fde68a', borderLeft: '4px solid #d97706' }}>
+            <span style={{ fontWeight: 700, fontSize: 13, color: '#b45309' }}>⚠️ Alerta de Rastreamento (Meta × CRM)</span>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#78350f', marginTop: 2 }}>{totals.platform_leads} leads na Meta · 0 no CRM</div>
+            <div className="small" style={{ color: '#92400e', marginTop: 4, lineHeight: 1.5 }}>
+              A captação está gerando resultados na Meta, mas nenhum contato foi vinculado às UTMs do CRM. Verifique se o formulário da landing page está capturando `utm_campaign`.
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button className="btn small secondary" onClick={() => onOpenUtmDiagnostic(scaleCandidate || undefined)}>
+                Ver Diagnóstico & Modelo UTM
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ padding: '12px 16px', background: '#f0fdf4', borderRadius: 8, border: '1px solid #bbf7d0', borderLeft: '4px solid #16a34a' }}>
+            <span style={{ fontWeight: 700, fontSize: 13, color: '#15803d' }}>✓ Atribuição CRM Ativa</span>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#166534', marginTop: 2 }}>{totals?.crm_leads || 0} leads validados no CRM</div>
+            <div className="small" style={{ color: '#14532d', marginTop: 4, lineHeight: 1.5 }}>
+              Parâmetros UTM ativos associando contatos ao tráfego. Funil comercial completo (MQLs, Agendamentos e Vendas) habilitado.
+            </div>
+          </div>
+        )}
+
+        {bleedCampaigns.length > 0 && (
+          <div style={{ padding: '12px 16px', background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca', borderLeft: '4px solid #dc2626' }}>
+            <span style={{ fontWeight: 700, fontSize: 13, color: '#b91c1c' }}>🛑 Alerta de Sangria Preventiva</span>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#991b1b', marginTop: 2 }}>
+              {bleedCampaigns[0].name} ({money(bleedCampaigns[0].metrics?.spend_cents || 0)} gastos)
+            </div>
+            <div className="small" style={{ color: '#7f1d1d', marginTop: 4, lineHeight: 1.5 }}>
+              Campanha ativa consumindo verba sem registrar conversões no período. Avalie testar novo criativo ou pausar preventivamente.
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button className="btn small secondary" onClick={() => onOpenBudget(bleedCampaigns[0])}>
+                Revisar Orçamento
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function Campaigns() {
   const [range, setRange] = useState({ from: ymd(new Date(Date.now() - 29 * 864e5)), to: ymd(new Date()) });
@@ -328,7 +486,30 @@ function Campaigns() {
                   <Stat
                     label="Vendas & CAC"
                     value={`${int(tot.deals_won)} vendas`}
-                    sub={`CAC: ${tot.cac_cents ? money(tot.cac_cents) : (tot.deals_won ? money(Math.round(tot.spend_cents / tot.deals_won)) : '–')}${tot.revenue_cents > 0 ? ` · ${money(tot.revenue_cents)}` : ''}`}
+                    sub={`CAC: ${tot.cac_cents ? money(tot.cac_cents) : (tot.deals_won ? money(Math.round(tot.spend_cents / tot.deals_won)) : '–')}${tot.effective_revenue_cents > 0 ? ` · ${money(tot.effective_revenue_cents)}` : ''}`}
+                  />
+                </>
+              ) : opView === 'sales' ? (
+                <>
+                  <Stat
+                    label="Vendas Aprovadas"
+                    value={`${int(tot.deals_won)} vendas`}
+                    sub={`CAC: ${tot.cac_cents ? money(tot.cac_cents) : (tot.deals_won ? money(Math.round(tot.spend_cents / tot.deals_won)) : '–')}`}
+                  />
+                  <Stat
+                    label="Ticket Médio"
+                    value={tot.deals_won > 0 && tot.effective_revenue_cents > 0 ? money(Math.round(tot.effective_revenue_cents / tot.deals_won)) : '–'}
+                    sub={tot.deals_won > 0 ? `Baseado em ${tot.deals_won} vendas` : 'Aguardando conversões'}
+                  />
+                  <Stat
+                    label="Receita Atribuída"
+                    value={tot.effective_revenue_cents > 0 ? money(tot.effective_revenue_cents) : 'Sem receita'}
+                    sub={tot.roas_type === 'paid' ? 'Faturamento & Pedidos Pagos' : tot.roas_type === 'pipeline' ? 'Negócios Ganhos no CRM' : 'Nenhuma fatura/venda vinculada'}
+                  />
+                  <Stat
+                    label="ROAS Real"
+                    value={tot.effective_revenue_cents > 0 && tot.roas ? `${tot.roas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}×` : 'Sem dados de receita'}
+                    sub={tot.roas_type === 'paid' ? 'Receita Paga ÷ Investimento' : tot.roas_type === 'pipeline' ? 'Valor Ganho no CRM ÷ Investimento' : 'Aguardando checkout ou CRM'}
                   />
                 </>
               ) : (
@@ -339,8 +520,8 @@ function Campaigns() {
                     sub={`CTR: ${pct(tot.ctr ?? (tot.impressions ? (tot.clicks / tot.impressions) * 100 : null))} · CPC: ${tot.cpc_cents ? money(tot.cpc_cents) : (tot.clicks ? money(Math.round(tot.spend_cents / tot.clicks)) : '–')}`}
                   />
                   <Stat
-                    label={opView === 'sales' ? 'Vendas & Compras' : opView === 'traffic' ? 'Cliques na Meta' : 'Resultados da Meta'}
-                    value={opView === 'traffic' ? `${int(tot.clicks)} cliques` : `${int(tot.platform_leads)} ${opView === 'sales' ? 'vendas' : 'leads'}`}
+                    label={opView === 'traffic' ? 'Cliques na Meta' : 'Resultados da Meta'}
+                    value={opView === 'traffic' ? `${int(tot.clicks)} cliques` : `${int(tot.platform_leads)} leads`}
                     sub={`${int(tot.crm_leads)} validados no CRM · ${int(tot.clicks)} cliques`}
                   />
                   <Stat
@@ -350,58 +531,23 @@ function Campaigns() {
                   />
                   <Stat
                     label="Receita & ROAS"
-                    value={tot.revenue_cents > 0 && tot.roas ? `${tot.roas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}×` : 'Sem dados de receita'}
-                    sub={tot.revenue_cents > 0 ? `Receita: ${money(tot.revenue_cents)}` : 'Aguardando checkout/vendas no CRM'}
+                    value={tot.effective_revenue_cents > 0 && tot.roas ? `${tot.roas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}×` : 'Sem dados de receita'}
+                    sub={tot.effective_revenue_cents > 0 ? `Receita: ${money(tot.effective_revenue_cents)}` : 'Aguardando checkout/vendas no CRM'}
                   />
                 </>
               )}
             </SortableGrid>
           )}
 
-          {/* Destaque de Decisão: Responde "Onde eu mexo hoje?" */}
-          {topCampaign && (
-            <div
-              className="card"
-              style={{
-                padding: '14px 18px',
-                marginTop: 16,
-                marginBottom: 20,
-                background: 'var(--card, #fff)',
-                borderLeft: '4px solid #2563eb',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>🎯 Destaque de Performance: <strong>{topCampaign.name}</strong></span>
-                  <StatusBadge status={topCampaign.status} />
-                </div>
-                <div className="muted small" style={{ marginTop: 4, lineHeight: 1.5 }}>
-                  Campanha com maior tração: gerou <strong>{topCampaign.metrics?.platform_leads || 0} leads</strong> na Meta a{' '}
-                  <strong>{topCampaign.metrics?.cpl_platform_cents ? money(topCampaign.metrics.cpl_platform_cents) : (topCampaign.metrics?.platform_leads ? money(Math.round(topCampaign.metrics.spend_cents / topCampaign.metrics.platform_leads)) : '–')}</strong> por lead
-                  {tot?.platform_leads && topCampaign.metrics?.platform_leads ? ` (${Math.round((topCampaign.metrics.platform_leads / tot.platform_leads) * 100)}% de todo o resultado da conta)` : ''}.
-                  {tot?.platform_leads > 0 && tot?.crm_leads === 0 && (
-                    <span style={{ display: 'block', color: '#b45309', marginTop: 2 }}>
-                      ⚠️ <em>Atenção: Os leads foram gerados na página externa. Valide o recebimento no CRM/WhatsApp antes de escalar o orçamento.</em>
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <button className="btn small" onClick={() => setDialog({ kind: 'funnel', row: topCampaign })}>
-                  Ver Funil
-                </button>
-                {topCampaign.status === 'active' && (
-                  <button className="btn small secondary" onClick={() => setDialog({ kind: 'budget', row: topCampaign })}>
-                    Ajustar Orçamento
-                  </button>
-                )}
-              </div>
-            </div>
+          {/* Alertas Proativos do Jarvis: Responde "Onde eu mexo hoje?" e diagnósticos */}
+          {tot && data.campaigns.length > 0 && (
+            <JarvisAdAlerts
+              campaigns={rawCampaigns}
+              totals={tot}
+              onOpenBudget={(r) => setDialog({ kind: 'budget', row: r })}
+              onOpenFunnel={(r) => setDialog({ kind: 'funnel', row: r })}
+              onOpenUtmDiagnostic={(r) => setDialog({ kind: 'funnel', row: r || topCampaign || rawCampaigns[0] })}
+            />
           )}
 
           {data && anyConnected && data.campaigns.length === 0 && (
@@ -485,6 +631,14 @@ function Campaigns() {
                           <th className="num">Custo / MQL</th>
                           <th className="num">Agendamentos</th>
                           <th className="num">Vendas & CAC</th>
+                        </>
+                      ) : opView === 'sales' ? (
+                        <>
+                          <th className="num">Vendas Fechadas</th>
+                          <th className="num">CAC Real</th>
+                          <th className="num">Ticket Médio</th>
+                          <th className="num">Receita Atribuída</th>
+                          <th className="num">ROAS Real</th>
                         </>
                       ) : (
                         <>
@@ -583,6 +737,39 @@ function Campaigns() {
                                     {m?.cac_cents ? `CAC: ${money(m.cac_cents, m.currency)}` : (m?.deals_won ? `CAC: ${money(Math.round(m.spend_cents / m.deals_won), m.currency)}` : 'CAC: –')}
                                   </span>
                                 </div>
+                              </td>
+                            </>
+                          ) : opView === 'sales' ? (
+                            <>
+                              <td className="num">
+                                <strong>{m?.deals_won ?? 0} vendas</strong>
+                              </td>
+                              <td className="num">{m?.cac_cents ? money(m.cac_cents, m.currency) : (m?.deals_won ? money(Math.round(m.spend_cents / m.deals_won), m.currency) : '–')}</td>
+                              <td className="num">
+                                {m && (m.deals_won || 0) > 0 && (m.effective_revenue_cents || 0) > 0
+                                  ? money(Math.round(m.effective_revenue_cents! / m.deals_won!), m.currency)
+                                  : '–'}
+                              </td>
+                              <td className="num">
+                                {m && (m.effective_revenue_cents || 0) > 0 ? (
+                                  <div>
+                                    <strong style={{ color: '#16a34a' }}>{money(m.effective_revenue_cents!, m.currency)}</strong>
+                                    <span className="muted small" style={{ display: 'block', fontSize: 10 }}>
+                                      {m.roas_type === 'paid' ? 'Faturamento' : 'Pipeline'}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="muted">–</span>
+                                )}
+                              </td>
+                              <td className="num">
+                                {m && (m.effective_revenue_cents || 0) > 0 && m.roas ? (
+                                  <strong style={{ color: m.roas >= 2 ? '#16a34a' : 'inherit' }}>
+                                    {m.roas.toFixed(2)}×
+                                  </strong>
+                                ) : (
+                                  <span className="muted small">Sem dados</span>
+                                )}
                               </td>
                             </>
                           ) : (
