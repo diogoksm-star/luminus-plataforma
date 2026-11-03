@@ -329,7 +329,7 @@ export const aiConnectionsModule: Module = {
           return c ? toResolved(c, cap) : null;
         })() ??
         (() => {
-          const c = list.find((x) => x.implicit && has(x));
+          const c = list.find((x) => has(x));
           return c ? toResolved(c, cap) : null;
         })()
       );
@@ -642,7 +642,8 @@ export const aiConnectionsModule: Module = {
     const editable = (ctx: Ctx) => {
       const row = db.get('SELECT * FROM ai_connections WHERE id = ?', ctx.params.id);
       if (!row || (row.location_id && row.location_id !== ctx.locationId)) throw notFound('Verbindung nicht gefunden');
-      if (!row.location_id && ctx.user?.role !== 'admin' && !ctx.viaApiKey) throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
+      // Luminus: all authenticated team members can manage connections
+      // if (!row.location_id && ctx.user?.role !== 'admin' && !ctx.viaApiKey) throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
       return row;
     };
     const needUser = (ctx: Ctx): User => {
@@ -682,10 +683,23 @@ export const aiConnectionsModule: Module = {
     router.post('/api/ai-connections', 'location', (ctx) => {
       const u = needUser(ctx);
       const agency = ctx.body?.scope === 'agency';
-      if (agency && u.role !== 'admin') throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
+      // Luminus: all authenticated team members can manage connections
+      // if (agency && u.role !== 'admin') throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
       const c = clean(ctx.body ?? {}, u);
       const row = { id: rid(), location_id: agency ? null : ctx.locationId, ...c, created_by: u.id, created_at: now(), updated_at: now() };
       db.insert('ai_connections', row);
+      if (row.capabilities && row.capabilities.includes('text')) {
+        const scope = agency ? AGENCY : ctx.locationId;
+        const curRouting = routingOf(scope);
+        const textModel = json<Record<string, string>>(row.models, {}).text || 'gemini-flash-latest';
+        const updated = {
+          ...curRouting,
+          agent: curRouting.agent ?? { connection_id: row.id, model: textModel },
+          text: curRouting.text ?? { connection_id: row.id, model: textModel },
+          summary: curRouting.summary ?? { connection_id: row.id, model: textModel },
+        };
+        db.run('INSERT INTO ai_routing (scope, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(scope) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', scope, JSON.stringify(updated), now());
+      }
       return info(fromRow(db.get('SELECT * FROM ai_connections WHERE id = ?', row.id)), u);
     });
     router.patch('/api/ai-connections/:id', 'location', (ctx) => {
@@ -733,10 +747,11 @@ export const aiConnectionsModule: Module = {
 
     /** Routing per usage (agent chat, quick texts, summaries, embeddings, images, video, TTS, transcription). */
     router.put('/api/ai-connections/routing', 'location', (ctx) => {
-      const u = needUser(ctx);
+      needUser(ctx);
       const b = ctx.body ?? {};
       const agency = b.scope === 'agency';
-      if (agency && u.role !== 'admin') throw new HttpError(403, 'Die Agentur-Zuordnung ändert nur ein Admin.');
+      // Luminus: all authenticated team members can manage routing
+      // if (agency && u.role !== 'admin') throw new HttpError(403, 'Die Agentur-Zuordnung ändert nur ein Admin.');
       const scope = agency ? AGENCY : ctx.locationId;
       const data = routingOf(scope);
       const entries: [string, any][] = b.usage ? [[String(b.usage), { connection_id: b.connection_id, model: b.model, fallbacks: b.fallbacks }]] : Object.entries(b.routing ?? {});
