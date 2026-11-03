@@ -263,6 +263,7 @@ interface SpeechLike {
 }
 
 export function AgentPanel() {
+  const t = useT('agent');
   const session = useSession();
   const route = useRoute();
   const routeStr = useMemo(() => currentRoute(), [route.join('/'), typeof location !== 'undefined' ? location.search : '']);
@@ -733,7 +734,7 @@ export function AgentPanel() {
                   <div className="agent-starters">
                     {starters.map((s) => (
                       <button key={s} className="agent-starter" onClick={() => void send(s)}>
-                        {t(s)}
+                        {s}
                       </button>
                     ))}
                   </div>
