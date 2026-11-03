@@ -80,7 +80,7 @@ export function setConnectionError(app: App, locationId: string, platform: Platf
 // --- agency-wide credentials ---------------------------------------------------------------------
 
 export interface AgencyAds {
-  meta: { app_id: string; app_secret: string; verify_token: string };
+  meta: { app_id: string; app_secret: string; verify_token: string; config_id: string };
   google: { developer_token: string; login_customer_id: string };
 }
 
@@ -110,6 +110,7 @@ export function agencyAds(app: App): AgencyAds {
   return {
     meta: {
       app_id: s.meta?.app_id || process.env.PGHL_META_APP_ID || '',
+      config_id: s.meta?.config_id || process.env.PGHL_META_CONFIG_ID || '',
       app_secret: openOr(app, s.meta?.app_secret, process.env.PGHL_META_APP_SECRET || ''),
       verify_token: s.meta?.verify_token || '',
     },

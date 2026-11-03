@@ -106,7 +106,7 @@ export const adsConnectModule: Module = {
         test_account: c.test_account ?? undefined,
         last_error: conn?.last_error ?? null,
         // What is missing on the agency side, so the screen can say what to do first.
-        agency: platform === 'meta' ? { ready: !!(agencyAds(app).meta.app_id && agencyAds(app).meta.app_secret) } : { ready: !!clientConfig(app, 'google') && !!g.developerToken, oauth_app: !!clientConfig(app, 'google'), developer_token: !!g.developerToken },
+        agency: platform === 'meta' ? { ready: !!(agencyAds(app).meta.app_id && agencyAds(app).meta.app_secret), business_login: !!agencyAds(app).meta.config_id } : { ready: !!clientConfig(app, 'google') && !!g.developerToken, oauth_app: !!clientConfig(app, 'google'), developer_token: !!g.developerToken },
       };
     };
 
@@ -141,6 +141,7 @@ export const adsConnectModule: Module = {
       return {
         meta: {
           app_id: a.meta.app_id,
+          config_id: a.meta.config_id,
           app_secret: a.meta.app_secret ? MASK : '',
           secret_set: !!a.meta.app_secret,
           verify_token: verify,
@@ -164,6 +165,11 @@ export const adsConnectModule: Module = {
       const meta: Record<string, string | null> = {};
       const google: Record<string, string | null> = {};
       if (b.meta && typeof b.meta === 'object') {
+        if (b.meta.config_id !== undefined) {
+          const v = str(b.meta.config_id, 'Config-ID', { max: 30 }).replace(/\s/g, '');
+          if (v && !/^\d{5,25}$/.test(v)) throw bad('Meta Config-ID: nur Ziffern');
+          meta.config_id = v || null;
+        }
         if (b.meta.app_id !== undefined) {
           const v = str(b.meta.app_id, 'App-ID', { max: 30 }).replace(/\s/g, '');
           if (v && !/^\d{5,25}$/.test(v)) throw bad('Meta App-ID: nur Ziffern');
@@ -216,7 +222,7 @@ export const adsConnectModule: Module = {
       if (platform === 'meta') {
         const a = agencyAds(app).meta;
         if (!a.app_id || !a.app_secret) throw new HttpError(409, 'Die Agentur hat noch keine Meta-App hinterlegt (Anzeigen → Verbindungen → Agentur)');
-        url = metaAuthorizeUrl(META_ADS_VERSION, { appId: a.app_id, redirectUri, state: signState(app.config.secret, payload), scopes: [...META_SCOPES, ...(leadAds ? META_LEAD_SCOPES : [])] });
+        url = metaAuthorizeUrl(META_ADS_VERSION, { appId: a.app_id, configId: a.config_id, redirectUri, state: signState(app.config.secret, payload), scopes: [...META_SCOPES, ...(leadAds ? META_LEAD_SCOPES : [])] });
       } else {
         const cfg = clientConfig(app, 'google');
         if (!cfg) throw new HttpError(409, 'Die Agentur hat noch keine Google-App hinterlegt (Agentur → Integrationen)');

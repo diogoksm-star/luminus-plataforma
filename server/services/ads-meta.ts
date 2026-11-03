@@ -464,8 +464,8 @@ export async function listFormLeads(api: MetaApi, formId: string, sinceUnix: num
 
 // --- OAuth (Facebook Login) -------------------------------------------------------------------------------------
 
-export const metaAuthorizeUrl = (version: string, o: { appId: string; redirectUri: string; state: string; scopes: string[] }) =>
-  `https://www.facebook.com/${version}/dialog/oauth?${new URLSearchParams({ client_id: o.appId, redirect_uri: o.redirectUri, state: o.state, response_type: 'code', scope: o.scopes.join(',') })}`;
+export const metaAuthorizeUrl = (version: string, o: { appId: string; redirectUri: string; state: string; scopes: string[]; configId?: string }) =>
+  `https://www.facebook.com/${version}/dialog/oauth?${new URLSearchParams({ client_id: o.appId, redirect_uri: o.redirectUri, state: o.state, response_type: 'code', ...(o.configId ? { config_id: o.configId, override_default_response_type: 'true' } : { scope: o.scopes.join(',') }) })}`;
 
 async function tokenCall(f: FetchLike, version: string, params: Record<string, string>): Promise<{ access_token: string; expires_in: number }> {
   let r: Response;

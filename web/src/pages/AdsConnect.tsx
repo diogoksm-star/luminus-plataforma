@@ -47,7 +47,7 @@ function StatusLine({ c }: { c: any }) {
 }
 
 function MetaCard({ c, reload }: { c: any; reload: () => void }) {
-  const [leadAds, setLeadAds] = useState(true);
+  const [leadAds, setLeadAds] = useState(!c.agency.business_login);
   const [busy, setBusy] = useState(false);
   const [choose, setChoose] = useState(c.needs_selection || (c.connected && !c.page));
   const start = async () => {
@@ -90,7 +90,7 @@ function MetaCard({ c, reload }: { c: any; reload: () => void }) {
           {!c.agency.ready && <strong> Die Agentur muss zuerst die Meta-App hinterlegen (unten, „Agentur“).</strong>}
         </p>
       )}
-      <Check checked={leadAds} onChange={setLeadAds} label="Auch Lead-Formulare (Lead Ads): Sofortformulare anlegen und Leads als Kontakte holen" />
+      {c.agency.business_login ? <p className="muted small">O acesso segue as permissões da configuração de login da Meta. Para captar formulários, essa configuração precisa incluir a permissão leads_retrieval.</p> : <Check checked={leadAds} onChange={setLeadAds} label="Auch Lead-Formulare (Lead Ads): Sofortformulare anlegen und Leads als Kontakte holen" />}
       <div className="actions" style={{ marginTop: 10 }}>
         <button className="btn" disabled={busy || !c.agency.ready} onClick={start}>
           {c.has_token ? 'Neu verbinden' : 'Mit Meta verbinden'}
@@ -265,7 +265,7 @@ function AgencyCard() {
   const save = async () => {
     const meta: Record<string, string> = {};
     const google: Record<string, string> = {};
-    for (const k of ['app_id', 'app_secret']) if (f[`meta.${k}`] !== undefined) meta[k] = f[`meta.${k}`];
+    for (const k of ['app_id', 'app_secret', 'config_id']) if (f[`meta.${k}`] !== undefined) meta[k] = f[`meta.${k}`];
     for (const k of ['developer_token', 'login_customer_id']) if (f[`google.${k}`] !== undefined) google[k] = f[`google.${k}`];
     const r = await act(() => api.put('/api/ads/agency', { meta, google }), 'Gespeichert');
     if (r) (setF({}), reload());
@@ -281,6 +281,9 @@ function AgencyCard() {
         </Field>
         <Field label="App-Secret">
           <Input type="password" autoComplete="off" value={f['meta.app_secret'] ?? ''} onChange={(v) => set('meta.app_secret', v)} placeholder={data.meta.secret_set ? '•••••• gespeichert' : ''} />
+        </Field>
+        <Field label="ID da configuração de login (Meta)" hint="Login do Facebook para Empresas → Configurações. As permissões usadas serão as escolhidas nessa configuração.">
+          <Input value={f['meta.config_id'] ?? data.meta.config_id ?? ''} onChange={(v) => set('meta.config_id', v)} />
         </Field>
       </div>
       <p className="small muted">Gültige OAuth-Weiterleitungs-URI (Facebook-Login → Einstellungen):</p>
