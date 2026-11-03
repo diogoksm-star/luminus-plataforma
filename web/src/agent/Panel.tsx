@@ -27,7 +27,8 @@ import { useT } from '../i18n';
 // The Werkstatt's cards (plan, live progress, preview, diff) load only when a result of one of its tools is on screen.
 const { WerkstattToolCard } = lazyPages(() => import('../werkstatt/ChatCards'), 'WerkstattToolCard');
 
-export const MODE_LABEL: Record<string, string> = { read: 'Nur lesen', ask: 'Vor Änderungen fragen', book: 'Termin buchen', auto: 'Autonom' };
+// luminus-native-pt: rótulos de modo
+export const MODE_LABEL: Record<string, string> = { read: 'Apenas leitura', ask: 'Pergunte antes de fazer alterações', book: 'Agendar horário', auto: 'Autônomo' };
 
 export interface ToolCard {
   id: string;
@@ -632,7 +633,7 @@ export function AgentPanel() {
             {agent?.emoji ?? '✨'}
           </span>
           <select className="agent-select" value={agentId ?? ''} onChange={(e) => pickAgent(e.target.value)} aria-label="Agent wählen" data-tour="agent-switch">
-            <option value="">{boot?.default_agent?.name ?? 'HyperLevel Agent'}</option>
+            <option value="">{boot?.default_agent?.name ?? 'Jarvis'}</option>
             {agents.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.emoji} {a.name}
@@ -641,16 +642,16 @@ export function AgentPanel() {
           </select>
         </div>
         <div className="agent-head-actions">
-          <button className="icon-btn" title="Verlauf" aria-label="Verlauf" onClick={() => setView(view === 'history' ? 'chat' : 'history')}>
+          <button className="icon-btn" title="Histórico" aria-label="Histórico" onClick={() => setView(view === 'history' ? 'chat' : 'history')}>
             <History size={17} />
           </button>
-          <button className="icon-btn" title="Neuer Chat" aria-label="Neuer Chat" onClick={reset}>
+          <button className="icon-btn" title="Nova conversa" aria-label="Nova conversa" onClick={reset}>
             <Plus size={17} />
           </button>
-          <button className="icon-btn agent-full-btn" title={full ? 'Verkleinern' : 'Vollbild'} aria-label={full ? 'Verkleinern' : 'Vollbild'} onClick={() => setFull(!full)}>
+          <button className="icon-btn agent-full-btn" title={full ? 'Restaurar tamanho' : 'Tela cheia'} aria-label={full ? 'Verkleinern' : 'Vollbild'} onClick={() => setFull(!full)}>
             {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
-          <button className="icon-btn" title="Schließen (Esc)" aria-label="Schließen" onClick={() => setOpen(false)}>
+          <button className="icon-btn" title="Fechar (Esc)" aria-label="Schließen" onClick={() => setOpen(false)}>
             <X size={18} />
           </button>
         </div>
@@ -658,7 +659,7 @@ export function AgentPanel() {
       <div className="agent-subhead">
         <label className="agent-model" title="Modell für diesen Chat" data-tour="agent-model">
           <select value={modelId} onChange={(e) => setModelId(e.target.value)} aria-label="Modell wählen">
-            <option value="">Standard{boot?.connection ? ` (${boot.connection.label} · ${boot.connection.model})` : ''}</option>
+            <option value="">Padrão{boot?.connection ? ` (${boot.connection.label} · ${boot.connection.model})` : ''}</option>
             {(boot?.models ?? []).map((m: any) => (
               <option key={m.id} value={m.id}>
                 {m.label}
@@ -681,7 +682,7 @@ export function AgentPanel() {
       {ui.route && (
         <div className="agent-context" data-tour="agent-context">
           <button className={`agent-chip${useCtx ? ' on' : ''}`} onClick={() => setUseCtx(!useCtx)} title={useCtx ? 'Kontext wird mitgeschickt – klicken zum Abschalten' : 'Kontext abgeschaltet'}>
-            {ui.entity?.label ? ui.label : `Seite: ${ui.label || ui.route}`}
+            {ui.entity?.label ? ui.label : `Página: ${ui.label || ui.route}`}
             {useCtx ? <X size={12} /> : null}
           </button>
         </div>
@@ -689,9 +690,9 @@ export function AgentPanel() {
       <div className="agent-body" ref={bodyRef}>
         {view === 'history' ? (
           <div className="agent-history">
-            <div className="agent-label">Deine Unterhaltungen</div>
+            <div className="agent-label">Histórico de conversas</div>
             {!history && <LoaderCircle className="agent-spin" size={18} />}
-            {history?.length === 0 && <p className="muted small">Noch keine Unterhaltungen.</p>}
+            {history?.length === 0 && <p className="muted small">Nenhuma conversa anterior.</p>}
             {history?.map((c) => (
               <div key={c.id} className={`agent-history-row${c.id === convId ? ' on' : ''}`}>
                 <button className="agent-history-open" onClick={() => openConversation(c.id)}>
@@ -722,7 +723,7 @@ export function AgentPanel() {
             {!items.length && (
               <div className="agent-empty" data-tour="agent-starters">
                 <div className="agent-empty-avatar">{agent?.emoji ?? '✨'}</div>
-                <h3>{agent?.name ?? 'HyperLevel Agent'}</h3>
+                <h3>{agent?.name ?? 'Jarvis'}</h3>
                 <p className="muted small">{agent?.description}</p>
                 {noModel ? (
                   <div className="agent-notice">
@@ -732,7 +733,7 @@ export function AgentPanel() {
                   <div className="agent-starters">
                     {starters.map((s) => (
                       <button key={s} className="agent-starter" onClick={() => void send(s)}>
-                        {s}
+                        {t(s)}
                       </button>
                     ))}
                   </div>
@@ -792,7 +793,7 @@ export function AgentPanel() {
             ref={inputRef}
             value={input}
             rows={1}
-            placeholder={confirm ? 'Oder schreib etwas anderes …' : `Frag ${agent?.name ?? 'den Agenten'} oder gib einen Auftrag …`}
+            placeholder={confirm ? 'Oder schreib etwas anderes …' : `Frag ${agent?.name ?? 'Jarvis'} oder gib einen Auftrag …`}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

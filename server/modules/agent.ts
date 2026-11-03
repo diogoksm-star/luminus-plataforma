@@ -80,12 +80,13 @@ interface AgencySettings {
 const DEFAULT_LOC: LocSettings = { default_mode: 'ask', web_fetch: false, enabled: true };
 const DEFAULT_AGENCY: AgencySettings = { web_fetch_allowed: true, bridge_enabled: false, gpt_actions_enabled: true };
 
+// luminus-native-pt: Jarvis assistente padrão da Luminus
 export const DEFAULT_AGENT: Omit<AgentConfig, 'mode'> = {
   id: null,
-  name: 'HyperLevel Agent',
+  name: 'Jarvis',
   emoji: '✨',
-  description: 'Allround-Assistent für das ganze CRM: findet, fasst zusammen, legt an und erledigt Aufgaben im Auftrag des Nutzers.',
-  instructions: '',
+  description: 'Assistente inteligente da Luminus: analisa métricas de anúncios, resume leads e mensagens, organiza tarefas e executa ações sob demanda.',
+  instructions: 'Você é o Jarvis, assistente inteligente da agência Luminus. Responda SEMPRE em português do Brasil, de forma direta, executiva, clara e focada em resultados operacionais e de tráfego.',
   confirmSensitive: true,
   tools: null,
   knowledge: { sources: [], text: '' },
@@ -93,7 +94,12 @@ export const DEFAULT_AGENT: Omit<AgentConfig, 'mode'> = {
   maxSteps: 12,
   memory: true,
 };
-export const DEFAULT_STARTERS = ['Was ist heute wichtig?', 'Fasse die ungelesenen Nachrichten zusammen', 'Welche Deals stehen kurz vor dem Abschluss?', 'Lege eine Aufgabe für morgen an'];
+export const DEFAULT_STARTERS = [
+  'O que é importante hoje?',
+  'Resumir métricas de anúncios e leads',
+  'Quais oportunidades estão quentes no CRM?',
+  'Criar uma tarefa para amanhã'
+];
 
 /** A user as stored (for automations that act on behalf of the agent's owner). */
 export function userFromRow(row: any): User {
