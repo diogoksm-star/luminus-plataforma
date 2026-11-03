@@ -53,6 +53,42 @@ export function AdsManager({ path }: { path: string[] }) {
   );
 }
 
+
+const GOAL_LABELS: Record<string, string> = {
+  OUTCOME_LEADS: 'Leads',
+  LEAD_GENERATION: 'Leads',
+  OUTCOME_SALES: 'Vendas',
+  CONVERSIONS: 'Vendas',
+  OUTCOME_TRAFFIC: 'Tráfego',
+  LINK_CLICKS: 'Tráfego',
+  OUTCOME_ENGAGEMENT: 'Engajamento',
+  POST_ENGAGEMENT: 'Engajamento',
+  OUTCOME_AWARENESS: 'Reconhecimento',
+  BRAND_AWARENESS: 'Reconhecimento',
+  REACH: 'Alcance',
+};
+
+function resultLabel(r: Row): string {
+  const goal = (r.goal || '').toUpperCase();
+  if (goal.includes('SALES') || goal.includes('CONVERSION') || goal.includes('PURCHASE')) return 'compras';
+  if (goal.includes('TRAFFIC') || goal.includes('CLICKS')) return 'cliques';
+  return 'leads';
+}
+
+function costHeader(opView: string): string {
+  if (opView === 'sales') return 'CPA';
+  if (opView === 'traffic') return 'CPC';
+  if (opView === 'leads') return 'CPL';
+  return 'Custo / Result.';
+}
+
+function resultHeader(opView: string): string {
+  if (opView === 'sales') return 'Vendas (Meta / CRM)';
+  if (opView === 'traffic') return 'Cliques (Meta)';
+  if (opView === 'leads') return 'Leads (Meta / CRM)';
+  return 'Resultados (Meta / CRM)';
+}
+
 const VIA: Record<string, string> = { mcp: 'Cliente MCP', agent: 'Agente IA', api_key: 'Chave de API', agency_key: 'Chave da Agência' };
 const int = (v: number | null | undefined) => (v ?? 0).toLocaleString('pt-BR');
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`);
@@ -272,14 +308,14 @@ function Campaigns() {
                 sub={`CTR: ${pct(tot.ctr ?? (tot.impressions ? (tot.clicks / tot.impressions) * 100 : null))} · CPC: ${tot.cpc_cents ? money(tot.cpc_cents) : (tot.clicks ? money(Math.round(tot.spend_cents / tot.clicks)) : '–')}`}
               />
               <Stat
-                label="Leads & Conversões"
-                value={`${(tot.crm_leads || 0) + (tot.platform_leads || 0)}`}
-                sub={`${int(tot.platform_leads)} na Meta · ${int(tot.crm_leads)} no CRM`}
+                label={opView === 'sales' ? 'Vendas & Compras' : opView === 'traffic' ? 'Cliques na Meta' : 'Resultados da Meta'}
+                value={opView === 'traffic' ? `${int(tot.clicks)} cliques` : `${int(tot.platform_leads)} ${opView === 'sales' ? 'vendas' : 'leads'}`}
+                sub={`${int(tot.crm_leads)} validados no CRM · ${int(tot.clicks)} cliques`}
               />
               <Stat
-                label="Custo por Lead (CPL)"
-                value={overallCpl}
-                sub="Investimento ÷ Leads obtidos"
+                label={costHeader(opView)}
+                value={tot?.platform_leads ? money(Math.round(tot.spend_cents / tot.platform_leads)) : (tot?.cpl_cents ? money(tot.cpl_cents) : '–')}
+                sub="Investimento ÷ Resultados da Meta"
               />
               <Stat
                 label="Receita & ROAS"
@@ -408,8 +444,8 @@ function Campaigns() {
                       <th className="num">Cliques</th>
                       <th className="num">CTR</th>
                       <th className="num">CPC</th>
-                      <th className="num">Leads (CRM / Meta)</th>
-                      <th className="num">CPL</th>
+                      <th className="num">{resultHeader(opView)}</th>
+                      <th className="num">{costHeader(opView)}</th>
                       <th />
                     </tr>
                   </thead>
@@ -437,7 +473,7 @@ function Campaigns() {
                             <div className="muted small" style={{ fontSize: 11, marginTop: 2 }}>
                               {r.remote_id && <span>ID: {r.remote_id}</span>}
                               {!r.managed && r.status !== 'ended' && <span> · da conta de anúncios</span>}
-                              {r.goal && <span> · {r.goal}</span>}
+                              {r.goal && <span> · {GOAL_LABELS[r.goal] ?? r.goal}</span>}
                             </div>
                             {r.last_error && <div className="small" style={{ color: 'var(--red)', marginTop: 2 }}>{r.last_error}</div>}
                           </td>
@@ -454,12 +490,16 @@ function Campaigns() {
                           <td className="num">
                             {m ? (
                               <div>
-                                <strong>{m.crm_leads}</strong>
-                                {m.platform_leads > 0 && (
-                                  <span className="muted small" style={{ display: 'block', fontSize: 11 }}>
-                                    {m.platform_leads} na Meta
-                                  </span>
-                                )}
+                                <strong style={{ fontSize: 13, color: m.platform_leads > 0 ? 'var(--text, #0f172a)' : 'inherit' }}>
+                                  {m.platform_leads} {resultLabel(r)}
+                                </strong>
+                                <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
+                                  {m.crm_leads > 0 ? (
+                                    <span style={{ color: '#16a34a' }}>✓ {m.crm_leads} no CRM</span>
+                                  ) : (
+                                    <span style={{ color: '#94a3b8' }}>0 no CRM</span>
+                                  )}
+                                </span>
                               </div>
                             ) : '–'}
                           </td>
