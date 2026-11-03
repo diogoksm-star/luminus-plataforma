@@ -65,11 +65,15 @@ jobs:
       - name: Smoke test (starts, answers /healthz and /api/version, runs unprivileged)
         run: |
           docker run -d --name gohigh-ci -p 4700:4700 -e PGHL_BASE_URL=http://localhost:4700 gohigh:ci
-          for i in $(seq 1 30); do curl -fsS http://localhost:4700/healthz && break; sleep 1; done
-          curl -fsS http://localhost:4700/api/version | tee /dev/stderr | grep -q '"name":"HyperLevel"'
+          trap 'docker logs gohigh-ci; docker rm -f gohigh-ci' EXIT
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:4700/healthz; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          curl -fsS http://localhost:4700/api/version | tee /dev/stderr | grep -q '"name":"luminus"'
           docker exec gohigh-ci grep -E '^Uid:\s+1000\s' /proc/1/status
-          docker logs gohigh-ci
-          docker rm -f gohigh-ci
 
   android:
     name: Android (assembleDebug + unit tests)
