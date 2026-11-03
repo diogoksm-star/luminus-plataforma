@@ -18,7 +18,7 @@ export type Part =
   /** A PDF the model reads itself (Anthropic documents; OpenAI file input) – used by the accounting's receipt reader. */
   | { type: 'document'; mediaType: string; data: string; name?: string }
   | { type: 'file'; fileId: string; name: string; mime: string; preview: string }
-  | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
+  | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown>; extra_content?: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; content: string; isError?: boolean; meta?: Record<string, unknown> }
   | { type: 'thinking'; raw: Record<string, unknown> };
 
@@ -37,6 +37,7 @@ export interface ToolCall {
   id: string;
   name: string;
   args: Record<string, unknown>;
+  extra_content?: Record<string, unknown>;
   /** The model's arguments were not valid JSON. */
   badArgs?: boolean;
 }
@@ -186,7 +187,20 @@ export function toOpenAI(messages: Msg[], vision: boolean, documents = false): a
     if (m.role === 'assistant') {
       const text = m.content.filter((p): p is Extract<Part, { type: 'text' }> => p.type === 'text').map((p) => p.text).join('');
       const calls = m.content.filter((p): p is Extract<Part, { type: 'tool_call' }> => p.type === 'tool_call');
-      out.push({ role: 'assistant', content: text || (calls.length ? null : '…'), ...(calls.length ? { tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args ?? {}) } })) } : {}) });
+      out.push({
+        role: 'assistant',
+        content: text || (calls.length ? null : '…'),
+        ...(calls.length
+          ? {
+              tool_calls: calls.map((c) => ({
+                id: c.id,
+                type: 'function',
+                function: { name: c.name, arguments: JSON.stringify(c.args ?? {}) },
+                ...(c.extra_content ? { extra_content: c.extra_content } : {}),
+              })),
+            }
+          : {}),
+      });
       continue;
     }
     for (const p of m.content) if (p.type === 'tool_result') out.push({ role: 'tool', tool_call_id: p.id, content: p.content || '(leer)' });
@@ -286,16 +300,28 @@ function fromAnthropicBlocks(blocks: any[]): { message: Msg; text: string; toolC
   return { message: { role: 'assistant', content }, text, toolCalls };
 }
 
-function fromOpenAI(text: string, calls: { id: string; name: string; args: string }[]): { message: Msg; text: string; toolCalls: ToolCall[] } {
+function fromOpenAI(text: string, calls: { id: string; name: string; args: string; extra_content?: Record<string, unknown> }[]): { message: Msg; text: string; toolCalls: ToolCall[] } {
   const content: Part[] = [];
   if (text) content.push({ type: 'text', text });
   const toolCalls: ToolCall[] = [];
   calls.forEach((c, i) => {
     if (!c.name) return;
     const { args, bad } = parseArgs(c.args);
-    const call: ToolCall = { id: c.id || `call_${i}_${Date.now().toString(36)}`, name: c.name, args, ...(bad ? { badArgs: true } : {}) };
+    const call: ToolCall = {
+      id: c.id || `call_${i}_${Date.now().toString(36)}`,
+      name: c.name,
+      args,
+      ...(c.extra_content ? { extra_content: c.extra_content } : {}),
+      ...(bad ? { badArgs: true } : {}),
+    };
     toolCalls.push(call);
-    content.push({ type: 'tool_call', id: call.id, name: call.name, args: call.args });
+    content.push({
+      type: 'tool_call',
+      id: call.id,
+      name: call.name,
+      args: call.args,
+      ...(c.extra_content ? { extra_content: c.extra_content } : {}),
+    });
   });
   return { message: { role: 'assistant', content }, text, toolCalls };
 }
@@ -318,15 +344,15 @@ export function estimateUsage(req: ChatRequest, outText: string, calls: ToolCall
 
 export function providerError(provider: string, status: number, message: string, label = presetById(provider)?.label ?? provider): AgentError {
   const detail = message ? `: ${message.slice(0, 240)}` : '';
-  if (status === 401) return new AgentError(`${label}: Der Schlüssel ist ungültig. Bitte die Verbindung unter „Modelle verbinden“ prüfen.`, 502, 'auth');
-  if (status === 402) return new AgentError(`${label}: Zahlungsproblem beim Anbieter (Guthaben leer?).`, 502, 'billing');
-  if (status === 403) return new AgentError(`${label}: Dieser Schlüssel darf das Modell nicht nutzen${detail}`, 502, 'permission');
-  if (status === 404) return new AgentError(`${label}: Modell oder Adresse nicht gefunden${detail}`, 502, 'not_found');
-  if (status === 413) return new AgentError(`${label}: Die Anfrage ist zu groß – bitte einen neuen Chat beginnen.`, 502, 'too_large');
-  if (status === 429) return new AgentError(`${label}: Zu viele Anfragen oder Kontingent erschöpft – bitte kurz warten.`, 429, 'rate_limit');
-  if (status === 529 || status === 503) return new AgentError(`${label} ist gerade überlastet – bitte gleich noch einmal versuchen.`, 503, 'overloaded');
-  if (status >= 500) return new AgentError(`${label} hat gerade ein Problem – bitte später erneut versuchen.`, 503, 'server');
-  return new AgentError(`${label} hat die Anfrage abgelehnt (${status})${detail}`, 502, 'invalid_request');
+  if (status === 401) return new AgentError(`${label}: Chave de API inválida. Verifique a conexão em "Provedores de IA".`, 502, 'auth');
+  if (status === 402) return new AgentError(`${label}: Problema de faturamento com o provedor (saldo insuficiente?).`, 502, 'billing');
+  if (status === 403) return new AgentError(`${label}: Esta chave não tem permissão para usar este modelo${detail}`, 502, 'permission');
+  if (status === 404) return new AgentError(`${label}: Modelo ou endereço não encontrado${detail}`, 502, 'not_found');
+  if (status === 413) return new AgentError(`${label}: Requisição muito grande – por favor inicie um novo chat.`, 502, 'too_large');
+  if (status === 429) return new AgentError(`${label}: Limite de requisições ou cota atingida – aguarde um momento.`, 429, 'rate_limit');
+  if (status === 529 || status === 503) return new AgentError(`${label} está sobrecarregado no momento – tente novamente em instantes.`, 503, 'overloaded');
+  if (status >= 500) return new AgentError(`${label} encontrou um problema no servidor – tente novamente mais tarde.`, 503, 'server');
+  return new AgentError(`${label} recusou a requisição (${status})${detail}`, 502, 'invalid_request');
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -340,10 +366,10 @@ export function envelopeError(data: any, label: string): AgentError | null {
   const code = Number(data.code ?? data.status);
   const msg = String(data.msg ?? data.message ?? (typeof data.error === 'string' ? data.error : (data.error?.message ?? '')) ?? '').slice(0, 240);
   if (!msg && !(code >= 400)) return null;
-  if (code === 429 || /rate.?limit|too many/i.test(msg)) return new AgentError(`${label}: Zu viele Anfragen oder Kontingent erschöpft – bitte kurz warten.`, 429, 'rate_limit');
-  if (code === 401 || code === 403) return new AgentError(`${label}: Der Schlüssel ist ungültig oder darf das Modell nicht nutzen${msg ? `: ${msg}` : ''}`, 502, code === 401 ? 'auth' : 'permission');
-  if (code >= 500 || /no_available_account|internal|overloaded|unavailable/i.test(msg)) return new AgentError(`${label} hat gerade ein Problem${msg ? ` (${msg})` : ''} – bitte später erneut versuchen.`, 503, 'upstream');
-  return new AgentError(`${label} hat die Anfrage abgelehnt${msg ? `: ${msg}` : ''}`, 502, 'invalid_request');
+  if (code === 429 || /rate.?limit|too many/i.test(msg)) return new AgentError(`${label}: Limite de requisições ou cota atingida – aguarde um momento.`, 429, 'rate_limit');
+  if (code === 401 || code === 403) return new AgentError(`${label}: Chave inválida ou sem permissão para o modelo${msg ? `: ${msg}` : ''}`, 502, code === 401 ? 'auth' : 'permission');
+  if (code >= 500 || /no_available_account|internal|overloaded|unavailable/i.test(msg)) return new AgentError(`${label} encontrou um problema${msg ? ` (${msg})` : ''} – tente novamente mais tarde.`, 503, 'upstream');
+  return new AgentError(`${label} recusou a requisição${msg ? `: ${msg}` : ''}`, 502, 'invalid_request');
 }
 
 function errorMessage(data: any, raw: string): string {
@@ -488,14 +514,21 @@ async function readOpenAI(res: Response, stream: boolean, req: ChatRequest): Pro
   let model = req.connection.model;
   let stopReason = '';
   let text = '';
-  const calls: { id: string; name: string; args: string }[] = [];
+  const calls: { id: string; name: string; args: string; extra_content?: Record<string, unknown> }[] = [];
   if (!stream) {
     const data: any = await res.json().catch(() => null);
     const choice = data?.choices?.[0];
-    if (!choice) throw envelopeError(data, labelOf(req.connection)) ?? new AgentError(`Unerwartete Antwort von ${labelOf(req.connection)}.`, 502, 'bad_response');
+    if (!choice) throw envelopeError(data, labelOf(req.connection)) ?? new AgentError(`Resposta inesperada de ${labelOf(req.connection)}.`, 502, 'bad_response');
     text = typeof choice.message?.content === 'string' ? choice.message.content : Array.isArray(choice.message?.content) ? choice.message.content.map((p: any) => p?.text ?? '').join('') : '';
     if (text) req.onText?.(text);
-    for (const tc of choice.message?.tool_calls ?? []) calls.push({ id: String(tc.id ?? ''), name: String(tc.function?.name ?? ''), args: typeof tc.function?.arguments === 'string' ? tc.function.arguments : JSON.stringify(tc.function?.arguments ?? {}) });
+    for (const tc of choice.message?.tool_calls ?? []) {
+      calls.push({
+        id: String(tc.id ?? ''),
+        name: String(tc.function?.name ?? ''),
+        args: typeof tc.function?.arguments === 'string' ? tc.function.arguments : JSON.stringify(tc.function?.arguments ?? {}),
+        extra_content: tc.extra_content ?? (tc.thought_signature ? { google: { thought_signature: tc.thought_signature } } : undefined),
+      });
+    }
     stopReason = String(choice.finish_reason ?? '');
     usage = openaiUsage(data.usage);
     model = String(data.model || model);
@@ -528,13 +561,15 @@ async function readOpenAI(res: Response, stream: boolean, req: ChatRequest): Pro
           const fn = tc.function ?? {};
           if (fn.name) c.name = c.name ? (c.name === fn.name ? c.name : c.name + fn.name) : String(fn.name);
           if (fn.arguments !== undefined) c.args += typeof fn.arguments === 'string' ? fn.arguments : JSON.stringify(fn.arguments);
+          if (tc.extra_content && !c.extra_content) c.extra_content = tc.extra_content;
+          if (tc.thought_signature && !c.extra_content) c.extra_content = { google: { thought_signature: tc.thought_signature } };
         }
         if (choice.finish_reason) stopReason = String(choice.finish_reason);
       }
     }
   }
   const parsed = fromOpenAI(text, calls.filter(Boolean));
-  if (stopReason === 'content_filter' && !parsed.text && !parsed.toolCalls.length) throw new AgentError('Der Anbieter hat die Antwort gefiltert.', 422, 'refusal');
+  if (stopReason === 'content_filter' && !parsed.text && !parsed.toolCalls.length) throw new AgentError('O provedor filtrou a resposta por segurança.', 422, 'refusal');
   const estimated = !usage;
   return { ...parsed, stopReason, usage: usage ?? estimateUsage(req, parsed.text, parsed.toolCalls), model, ...(estimated ? { estimated: true } : {}) };
 }

@@ -401,13 +401,6 @@ function Campaigns() {
     return list;
   }, [rawCampaigns, opView, statusFilter, search, sortField]);
 
-  // Overall effective CPL
-  const overallCpl = tot?.cpl_cents != null
-    ? money(tot.cpl_cents)
-    : tot?.platform_leads
-    ? `${money(Math.round(tot.spend_cents / tot.platform_leads))} (Meta)`
-    : '–';
-
   return (
     <>
       {(approvals.data ?? []).length > 0 && (

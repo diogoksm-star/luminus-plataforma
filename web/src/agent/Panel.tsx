@@ -263,7 +263,6 @@ interface SpeechLike {
 }
 
 export function AgentPanel() {
-  const t = useT('agent');
   const session = useSession();
   const route = useRoute();
   const routeStr = useMemo(() => currentRoute(), [route.join('/'), typeof location !== 'undefined' ? location.search : '']);

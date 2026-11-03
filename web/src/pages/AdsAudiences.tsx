@@ -426,8 +426,8 @@ export function AdsLeads() {
                     <td className="muted" style={{ whiteSpace: 'nowrap' }}>{dt(l.created_at)}</td>
                     <td>
                       {l.contact_id ? (
-                        <Link to={`contacts/${l.contact_id}`} style={{ fontWeight: 600 }}>
-                          {[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Contato'}
+                        <Link to={`contacts/${l.contact_id}`}>
+                          <strong>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Contato'}</strong>
                         </Link>
                       ) : (
                         <span>{[l.first_name, l.last_name].filter(Boolean).join(' ') || '–'}</span>

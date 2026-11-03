@@ -25,7 +25,7 @@ const cents = (v: unknown) => (v === undefined || v === null || v === '' ? undef
 const TOOLS = [
   {
     name: 'ghl_ads_accounts',
-    title: 'Werbekonten (Meta & Google)',
+    title: 'Contas de Anúncios (Meta e Google)',
     description:
       'Verbundene Werbekonten eines Sub-Accounts (Meta Ads, Google Ads): Konto, Währung, Facebook-Seite, Pixel, ob verwaltet werden darf – dazu Tageslimit, eigene Zielgruppen (aus Smart Lists), Sofortformulare und offene Freigaben. Keine Zugangsdaten. Die Ausgabe zeigt, welche IDs ghl_ads_create_campaign braucht.',
     inputSchema: obj({ ...LOC }, ['location_id']),
@@ -50,7 +50,7 @@ const TOOLS = [
   },
   {
     name: 'ghl_ads_create_campaign',
-    title: 'Anzeigenkampagne anlegen (pausiert)',
+    title: 'Criar campanha de anúncios (pausada)',
     description:
       'Legt eine Anzeigenkampagne für Meta (Facebook/Instagram) oder Google Ads als ENTWURF an und liefert die Prüfung (Einstellungen, Warnungen, Fehler). Alles wird PAUSIERT angelegt – es wird kein Geld ausgegeben. Mit publish_paused=true wird die geprüfte Kampagne zusätzlich pausiert bei der Plattform angelegt; aktiviert wird sie nur von einer Person (ghl_ads_update_status erzeugt nur eine Freigabe). Beträge in der Währung des Kontos (z. B. 20 = 20 €). Meta: goal leads mit kind lead_form braucht lead_form_id, website-Anzeigen ein Bild (media_upload_ids aus der Mediathek). Google: kind search (keywords, headlines ≥3 à ≤30 Zeichen, descriptions ≥2 à ≤90) oder pmax.',
     inputSchema: obj(
@@ -137,7 +137,7 @@ const TOOLS = [
   },
   {
     name: 'ghl_ads_update_status',
-    title: 'Kampagne pausieren / aktivieren',
+    title: 'Pausar / ativar campanha',
     description:
       'Pausiert eine Kampagne (sofort, spart Geld) oder beantragt das Aktivieren. Aktivieren gibt Geld aus und läuft NIE direkt: es entsteht eine Freigabe, die eine Person in der Oberfläche (Anzeigen → Freigaben) bestätigen muss. campaign_id = ID aus ghl_ads_insights (id oder campaign_ref).',
     inputSchema: obj({ ...LOC, campaign_id: { type: 'string', description: 'HyperLevel-ID oder campaign_ref wie "meta:12345"' }, status: { type: 'string', enum: ['paused', 'active'] } }, ['location_id', 'campaign_id', 'status']),
@@ -146,7 +146,7 @@ const TOOLS = [
   },
   {
     name: 'ghl_ads_update_budget',
-    title: 'Budget ändern (Freigabe nötig)',
+    title: 'Alterar orçamento (aprovação necessária)',
     description:
       'Beantragt eine Budgetänderung einer Kampagne (Betrag in Kontowährung, z. B. 35 = 35 €). Läuft NIE direkt: es entsteht eine Freigabe, die eine Person in der Oberfläche (Anzeigen → Freigaben) bestätigen muss. Das Tageslimit des Sub-Accounts gilt.',
     inputSchema: obj({ ...LOC, campaign_id: { type: 'string' }, daily_budget: { type: 'number' }, lifetime_budget: { type: 'number' } }, ['location_id', 'campaign_id']),
@@ -160,7 +160,7 @@ const TOOLS = [
   },
   {
     name: 'ghl_ads_insights',
-    title: 'Anzeigen-Kennzahlen',
+    title: 'Métricas de Anúncios',
     description: 'Kennzahlen aller Kampagnen im Zeitraum (YYYY-MM-DD, Standard 30 Tage): Status, Budget, Ausgaben, Klicks, CTR, Leads laut Plattform und im CRM, Kosten pro Lead, Umsatz, ROAS – mit den IDs für ghl_ads_update_status/-budget.',
     inputSchema: obj({ ...LOC, from: { type: 'string' }, to: { type: 'string' }, platform: { type: 'string', enum: ['meta', 'google'] }, model: { type: 'string', enum: ['first', 'last'], description: 'Leads zählen nach erstem/letztem Kontakt' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
