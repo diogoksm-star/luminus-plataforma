@@ -398,7 +398,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
     if (method === 'OPTIONS') return void res.writeHead(204).end();
   }
 
-  const found = app.router.match(method, path);
+  const found = app.router.match(method, path) ?? (method === 'HEAD' ? app.router.match('GET', path) : undefined);
   if (!found) {
     // The web app's files: GET and HEAD alike (a HEAD request used to get a 404 JSON with no-store).
     if ((method === 'GET' || method === 'HEAD') && !path.startsWith('/api/')) {

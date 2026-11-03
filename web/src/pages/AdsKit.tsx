@@ -8,35 +8,35 @@ export const PLATFORM_LABEL: Record<Platform, string> = { meta: 'Meta', google: 
 export const PLATFORM_FULL: Record<Platform, string> = { meta: 'Meta (Facebook & Instagram)', google: 'Google Ads' };
 
 export const GOALS: [string, string, string][] = [
-  ['leads', 'Leads gewinnen', 'Kontaktanfragen: Sofortformular bei Meta, Suchanzeigen bei Google'],
-  ['traffic', 'Website-Besucher', 'Menschen auf eine Seite bringen (Funnel, Website)'],
-  ['conversions', 'Conversions', 'Verkäufe oder Anmeldungen – braucht Pixel bzw. Conversion-Erfassung'],
-  ['reach', 'Reichweite', 'Möglichst viele Menschen erreichen (nur Meta)'],
+  ['leads', 'Gerar leads', 'Formulários instantâneos na Meta ou anúncios de pesquisa no Google'],
+  ['traffic', 'Tráfego no site', 'Levar visitantes para uma página ou funil'],
+  ['conversions', 'Conversões e Vendas', 'Vendas ou cadastros com rastreamento via Pixel ou API de Conversões'],
+  ['reach', 'Reconhecimento e Alcance', 'Alcançar o maior número de pessoas (apenas Meta)'],
 ];
 
 export const CTAS: [string, string][] = [
-  ['LEARN_MORE', 'Mehr dazu'],
-  ['SIGN_UP', 'Registrieren'],
-  ['CONTACT_US', 'Kontakt'],
-  ['GET_QUOTE', 'Angebot einholen'],
-  ['APPLY_NOW', 'Jetzt bewerben'],
-  ['DOWNLOAD', 'Herunterladen'],
-  ['SUBSCRIBE', 'Abonnieren'],
-  ['BOOK_TRAVEL', 'Jetzt buchen'],
-  ['SHOP_NOW', 'Jetzt kaufen'],
-  ['ORDER_NOW', 'Jetzt bestellen'],
-  ['GET_OFFER', 'Angebot sichern'],
+  ['LEARN_MORE', 'Saiba mais'],
+  ['SIGN_UP', 'Cadastre-se'],
+  ['CONTACT_US', 'Fale conosco'],
+  ['GET_QUOTE', 'Solicitar cotação'],
+  ['APPLY_NOW', 'Inscreva-se'],
+  ['DOWNLOAD', 'Baixar'],
+  ['SUBSCRIBE', 'Assinar'],
+  ['BOOK_TRAVEL', 'Reservar agora'],
+  ['SHOP_NOW', 'Comprar agora'],
+  ['ORDER_NOW', 'Pedir agora'],
+  ['GET_OFFER', 'Garantir oferta'],
 ];
 
 export const STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow' | 'purple']> = {
-  draft: ['Entwurf', 'gray'],
-  publishing: ['Wird angelegt …', 'blue'],
-  paused: ['Pausiert', 'yellow'],
-  active: ['Aktiv', 'green'],
-  error: ['Fehler', 'red'],
-  ended: ['Beendet', 'gray'],
-  deleted: ['Gelöscht', 'gray'],
-  other: ['Unbekannt', 'gray'],
+  draft: ['Rascunho', 'gray'],
+  publishing: ['Publicando…', 'blue'],
+  paused: ['Pausado', 'yellow'],
+  active: ['Ativo', 'green'],
+  error: ['Erro', 'red'],
+  ended: ['Encerrado', 'gray'],
+  deleted: ['Excluído', 'gray'],
+  other: ['Desconhecido', 'gray'],
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -95,7 +95,7 @@ export const emptySpec = (platform: Platform = 'meta'): Spec => ({
   goal: 'leads',
   budget: { type: 'daily', amount_cents: 2000 },
   schedule: {},
-  audience: platform === 'meta' ? { countries: ['DE'], age_min: 18, age_max: 65 } : { languages: ['de'] },
+  audience: platform === 'meta' ? { countries: ['BR'], age_min: 18, age_max: 65 } : { languages: ['pt'] },
   creative: { utm: true, cta: platform === 'meta' ? 'LEARN_MORE' : undefined },
 });
 

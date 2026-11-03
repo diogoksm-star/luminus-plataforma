@@ -43,7 +43,7 @@ const expires = (iso: string | null) => {
 };
 
 function StatusLine({ c }: { c: any }) {
-  return c.connected ? <Badge tone={c.last_error ? 'red' : 'green'}>{c.last_error ? 'Fehler' : 'verbunden'}</Badge> : c.needs_selection ? <Badge tone="yellow">Konto wählen</Badge> : <Badge>nicht verbunden</Badge>;
+  return c.connected ? <Badge tone={c.last_error ? 'red' : 'green'}>{c.last_error ? 'Erro' : 'Conectado'}</Badge> : c.needs_selection ? <Badge tone="yellow">Selecionar conta</Badge> : <Badge>Não conectado</Badge>;
 }
 
 function MetaCard({ c, reload }: { c: any; reload: () => void }) {
@@ -93,16 +93,16 @@ function MetaCard({ c, reload }: { c: any; reload: () => void }) {
       {c.agency.business_login ? <p className="muted small">O acesso segue as permissões da configuração de login da Meta. Para captar formulários, essa configuração precisa incluir a permissão leads_retrieval.</p> : <Check checked={leadAds} onChange={setLeadAds} label="Auch Lead-Formulare (Lead Ads): Sofortformulare anlegen und Leads als Kontakte holen" />}
       <div className="actions" style={{ marginTop: 10 }}>
         <button className="btn" disabled={busy || !c.agency.ready} onClick={start}>
-          {c.has_token ? 'Neu verbinden' : 'Mit Meta verbinden'}
+          {c.has_token ? 'Reconectar' : 'Conectar com a Meta'}
         </button>
         {c.has_token && !choose && (
           <button className="btn secondary" onClick={() => setChoose(true)}>
-            Konto, Seite & Pixel wählen
+            Selecionar Conta, Página e Pixel
           </button>
         )}
         {c.has_token && (
-          <button className="btn ghost" onClick={async () => confirmAsk('Meta trennen? Gespeicherte Werbezahlen von Meta werden gelöscht.') && (await act(() => api.del('/api/ads/connections/meta'), 'Getrennt'), reload())}>
-            Trennen
+          <button className="btn ghost" onClick={async () => confirmAsk('Desconectar Meta? Os números salvos serão removidos.') && (await act(() => api.del('/api/ads/connections/meta'), 'Desconectado'), reload())}>
+            Desconectar
           </button>
         )}
       </div>

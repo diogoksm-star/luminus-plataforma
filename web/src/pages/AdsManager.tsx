@@ -17,11 +17,11 @@ import { SortableGrid } from '../sortable/Sortable';
  */
 
 const TABS: [string, string][] = [
-  ['campaigns', 'Kampagnen'],
-  ['audiences', 'Zielgruppen'],
-  ['leads', 'Lead-Formulare'],
-  ['rules', 'Regeln'],
-  ['connections', 'Verbindungen'],
+  ['campaigns', 'Campanhas'],
+  ['audiences', 'Públicos'],
+  ['leads', 'Leads'],
+  ['rules', 'Regras'],
+  ['connections', 'Conexões'],
 ];
 
 export function AdsManager({ path }: { path: string[] }) {
@@ -30,10 +30,10 @@ export function AdsManager({ path }: { path: string[] }) {
   const tab = TABS.some(([k]) => k === first) ? first! : 'campaigns';
   return (
     <div className="ads">
-      <PageHead title="Anzeigen" sub="Kampagnen bei Meta und Google erstellen und steuern – alles wird pausiert angelegt, aktiviert wird mit deiner Bestätigung.">
+      <PageHead title="Anúncios" sub="Criar e gerenciar campanhas na Meta e no Google – tudo é criado pausado e só gasta após sua ativação.">
         {tab === 'campaigns' && (
           <button className="btn" data-tour="ads-new" onClick={() => navigate('ads/new')}>
-            + Neue Kampagne
+            + Nova campanha
           </button>
         )}
       </PageHead>
@@ -142,10 +142,10 @@ function Campaigns() {
           ))}
           {tot && data.campaigns.length > 0 && (
             <SortableGrid id="ads-manager.stats" className="stats">
-              <Stat label="Ausgaben" value={money(tot.spend_cents)} sub={`${int(tot.impressions)} Impressionen · ${int(tot.clicks)} Klicks`} />
-              <Stat label="Leads im CRM" value={tot.crm_leads} sub={`laut Werbeplattform: ${int(tot.platform_leads)}`} />
-              <Stat label="Kosten pro Lead" value={tot.cpl_cents === null ? '–' : money(tot.cpl_cents)} sub="Ausgaben ÷ Leads im CRM" />
-              <Stat label="ROAS" value={tot.roas === null ? '–' : `${tot.roas.toLocaleString('de-DE', { minimumFractionDigits: 2 })}×`} sub="Umsatz ÷ Ausgaben" />
+              <Stat label="Investimento" value={money(tot.spend_cents)} sub={`${int(tot.impressions)} impressões · ${int(tot.clicks)} cliques`} />
+              <Stat label="Leads" value={`${tot.crm_leads} no CRM`} sub={`na Meta: ${int(tot.platform_leads)} leads`} />
+              <Stat label="Custo por Lead" value={tot.cpl_cents === null ? (tot.platform_leads ? `${money(Math.round(tot.spend_cents / tot.platform_leads))} (Meta)` : '–') : money(tot.cpl_cents)} sub="Investimento ÷ Leads" />
+              <Stat label="ROAS" value={tot.roas === null ? '–' : `${tot.roas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}×`} sub="Receita ÷ Investimento" />
             </SortableGrid>
           )}
           {data && anyConnected && data.campaigns.length === 0 && (
@@ -156,13 +156,13 @@ function Campaigns() {
               <table className="t ads-table">
                 <thead>
                   <tr>
-                    <th>Kampagne</th>
+                    <th>Campanha</th>
                     <th>Status</th>
-                    <th className="num">Budget</th>
-                    <th className="num">Ausgaben</th>
-                    <th className="num">Klicks</th>
+                    <th className="num">Orçamento</th>
+                    <th className="num">Investimento</th>
+                    <th className="num">Cliques (Imp.)</th>
                     <th className="num">CTR</th>
-                    <th className="num">Leads (CRM)</th>
+                    <th className="num">Leads (CRM / Meta)</th>
                     <th className="num">CPL</th>
                     <th />
                   </tr>
@@ -175,45 +175,56 @@ function Campaigns() {
                       <tr key={r.key}>
                         <td>
                           <PlatformBadge platform={r.platform} /> <strong>{r.name}</strong>
-                          {!r.managed && r.status !== 'ended' && <span className="muted small"> · aus dem Werbekonto</span>}
+                          {!r.managed && r.status !== 'ended' && <span className="muted small"> · da conta de anúncios</span>}
                           {r.last_error && <div className="small" style={{ color: 'var(--red)' }}>{r.last_error}</div>}
                         </td>
                         <td>
                           <StatusBadge status={r.status} />
                         </td>
-                        <td className="num">{r.budget_cents ? `${money(r.budget_cents, r.currency)}${r.budget_type === 'lifetime' ? ' ges.' : ' / Tag'}` : '–'}</td>
+                        <td className="num">{r.budget_cents ? `${money(r.budget_cents, r.currency)}${r.budget_type === 'lifetime' ? ' total' : ' / dia'}` : '–'}</td>
                         <td className="num">{m ? money(m.spend_cents, m.currency) : '–'}</td>
-                        <td className="num">{m ? int(m.clicks) : '–'}</td>
+                        <td className="num">{m ? `${int(m.clicks)}${m.impressions ? ` (${int(m.impressions)})` : ''}` : '–'}</td>
                         <td className="num">{m ? pct(m.ctr) : '–'}</td>
-                        <td className="num">{m ? m.crm_leads : '–'}</td>
-                        <td className="num">{m?.cpl_cents == null ? '–' : money(m.cpl_cents, m.currency)}</td>
+                        <td className="num">
+                          {m ? (
+                            <div>
+                              <strong>{m.crm_leads}</strong>
+                              {m.platform_leads > 0 && (
+                                <span className="muted small" style={{ display: 'block', fontSize: 11 }}>
+                                  {m.platform_leads} na Meta
+                                </span>
+                              )}
+                            </div>
+                          ) : '–'}
+                        </td>
+                        <td className="num">{m?.cpl_cents == null ? (m?.platform_leads ? `${money(Math.round(m.spend_cents / m.platform_leads), m.currency)}*` : '–') : money(m.cpl_cents, m.currency)}</td>
                         <td className="ads-actions">
                           {draft ? (
                             <>
                               <button className="btn small secondary" onClick={() => navigate(`ads/edit/${r.id}`)}>
-                                {r.status === 'error' ? 'Korrigieren' : 'Weiter'}
+                                {r.status === 'error' ? 'Corrigir' : 'Continuar'}
                               </button>
-                              <button className="btn small ghost" onClick={() => confirmAsk(`Entwurf „${r.name}“ löschen?`) && run(() => api.del(`/api/ads/campaigns/${r.id}`), 'Gelöscht')}>
-                                Löschen
+                              <button className="btn small ghost" onClick={() => confirmAsk(`Excluir rascunho “${r.name}”?`) && run(() => api.del(`/api/ads/campaigns/${r.id}`), 'Excluído')}>
+                                Excluir
                               </button>
                             </>
                           ) : r.status === 'ended' ? null : (
                             <>
                               {r.status === 'active' ? (
-                                <button className="btn small secondary" onClick={() => run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(ref(r))}/status`, { status: 'paused' }), 'Pausiert')}>
-                                  Pausieren
+                                <button className="btn small secondary" onClick={() => run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(ref(r))}/status`, { status: 'paused' }), 'Pausado')}>
+                                  Pausar
                                 </button>
                               ) : (
                                 <button className="btn small" onClick={() => setDialog({ kind: 'activate', row: r })}>
-                                  Aktivieren
+                                  Ativar
                                 </button>
                               )}
                               <button className="btn small secondary" onClick={() => setDialog({ kind: 'budget', row: r })}>
-                                Budget
+                                Orçamento
                               </button>
                               {r.managed && r.id && (
-                                <button className="btn small ghost" title="Als neuen Entwurf kopieren" onClick={async () => { const c = await run(() => api.post(`/api/ads/campaigns/${r.id}/duplicate`, {}), 'Kopie als Entwurf angelegt'); if (c?.id) navigate(`ads/edit/${c.id}`); }}>
-                                  Duplizieren
+                                <button className="btn small ghost" title="Copiar como novo rascunho" onClick={async () => { const c = await run(() => api.post(`/api/ads/campaigns/${r.id}/duplicate`, {}), 'Cópia como rascunho criada'); if (c?.id) navigate(`ads/edit/${c.id}`); }}>
+                                  Duplicar
                                 </button>
                               )}
                             </>

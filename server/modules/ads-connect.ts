@@ -233,6 +233,90 @@ export const adsConnectModule: Module = {
       return { url };
     });
 
+    // --- Public Privacy Policy & User Data Deletion for Meta compliance ---
+    const privacyHtml = (deletion = false) => `<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${deletion ? 'Instruções de Exclusão de Dados — Luminus' : 'Política de Privacidade — Luminus'}</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569; --line: #e2e8f0; --brand: #2563eb; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: var(--text); background: var(--bg); margin: 0; padding: 40px 20px; }
+    .container { max-width: 780px; margin: 0 auto; background: var(--card); padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05); }
+    h1 { font-size: 26px; color: var(--text); margin-top: 0; }
+    h2 { font-size: 18px; color: var(--text); margin-top: 28px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    p, li { font-size: 15px; color: var(--muted); }
+    ul, ol { padding-left: 20px; }
+    .meta { font-size: 13px; color: #94a3b8; margin-bottom: 24px; }
+    .box { background: #f1f5f9; border-left: 4px solid var(--brand); padding: 12px 16px; border-radius: 4px; margin: 20px 0; font-size: 14px; }
+    footer { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    ${deletion ? `
+    <h1>Instruções de Exclusão de Dados do Usuário</h1>
+    <div class="meta">Luminus Agência & Plataforma · Atualizado em 03 de novembro de 2026</div>
+    <p>A Luminus respeita a privacidade de todos os usuários e a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018). Em conformidade com a Plataforma do Facebook e Meta Developers, disponibilizamos abaixo as instruções para solicitação de exclusão de dados.</p>
+    <h2>Como solicitar a exclusão de seus dados:</h2>
+    <p>Se você preencheu um formulário de anúncio (Lead Ads) vinculado ao aplicativo Luminus ou deseja que quaisquer dados pessoais sejam excluídos de nossos sistemas, você pode solicitar a qualquer momento por meio de:</p>
+    <ul>
+      <li><strong>E-mail direto:</strong> Envie uma mensagem para <code>diogo@luminus.ag</code> com o assunto <em>"Exclusão de Dados Pessoais - LGPD"</em> informando seu e-mail ou número de telefone cadastrado.</li>
+      <li><strong>Prazo de atendimento:</strong> Os dados serão localizados e permanentemente excluídos de nossos bancos de dados em até 5 (cinco) dias úteis, com confirmação enviada em resposta.</li>
+    </ul>
+    <h2>Como remover as permissões do aplicativo no Facebook:</h2>
+    <ol>
+      <li>Acesse sua conta do Facebook e vá em <strong>Configurações e privacidade</strong> &gt; <strong>Configurações</strong>.</li>
+      <li>No menu lateral, selecione <strong>Aplicativos e sites</strong>.</li>
+      <li>Localize o aplicativo <strong>Luminus</strong> e clique em <strong>Remover</strong>.</li>
+    </ol>
+    ` : `
+    <h1>Política de Privacidade — Luminus</h1>
+    <div class="meta">Luminus Agência de Marketing Digital & Plataforma · Atualizado em 03 de novembro de 2026</div>
+    <p>A presente Política de Privacidade descreve como a <strong>Luminus</strong> coleta, utiliza, armazena e protege os dados pessoais fornecidos por usuários e visitantes, em conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD - Lei Federal nº 13.709/2018) e as diretrizes da Plataforma Meta.</p>
+    
+    <h2>1. Dados Coletados</h2>
+    <p>Coletamos dados fornecidos voluntariamente através de formulários de cadastro instantâneo em anúncios (Lead Ads) veiculados no Facebook e Instagram, que podem incluir:</p>
+    <ul>
+      <li>Nome completo;</li>
+      <li>Endereço de e-mail;</li>
+      <li>Número de telefone / WhatsApp;</li>
+      <li>Informações profissionais ou preferências indicadas no formulário.</li>
+    </ul>
+
+    <h2>2. Finalidade do Tratamento</h2>
+    <p>Os dados pessoais coletados têm as seguintes finalidades exclusivas:</p>
+    <ul>
+      <li>Permitir o contato de atendimento, esclarecimento de dúvidas e apresentação de propostas comerciais solicitadas pelo usuário;</li>
+      <li>Envio de comunicações via WhatsApp, e-mail ou ligação telefônica relacionadas ao serviço de interesse;</li>
+      <li>Gestão interna de relacionamento e qualificação de leads dentro da plataforma da agência e de seus clientes contratantes.</li>
+    </ul>
+
+    <h2>3. Compartilhamento e Segurança dos Dados</h2>
+    <div class="box">
+      <strong>Compromisso de confidencialidade:</strong> A Luminus <strong>não vende, aluga ou comercializa</strong> dados pessoais com terceiros.
+    </div>
+    <p>Os dados são acessados unicamente pela equipe autorizada da Luminus e pelos operadores responsáveis pelo atendimento da respectiva campanha. Adotamos padrões rigorosos de segurança técnica e organizacional, incluindo criptografia em trânsito (HTTPS/TLS) e controle restrito de acessos.</p>
+
+    <h2>4. Direitos do Titular (LGPD) e Exclusão</h2>
+    <p>Nos termos do Artigo 18 da LGPD, o titular dos dados tem o direito de solicitar a qualquer momento a confirmação da existência de tratamento, o acesso aos seus dados, a correção de dados incompletos ou a <strong>exclusão definitiva</strong> de seus dados pessoais.</p>
+    <p>Para exercer esses direitos ou solicitar exclusão, basta entrar em contato pelo e-mail <strong>diogo@luminus.ag</strong>.</p>
+    `}
+    <footer>
+      © ${new Date().getFullYear()} Luminus. Todos os direitos reservados.
+    </footer>
+  </div>
+</body>
+</html>`;
+
+    router.get('/privacy', 'public', () => html(privacyHtml(false)));
+    router.get('/privacy.html', 'public', () => html(privacyHtml(false)));
+    router.get('/politica-de-privacidade', 'public', () => html(privacyHtml(false)));
+    router.get('/politica-de-privacidade.html', 'public', () => html(privacyHtml(false)));
+    router.get('/privacy/deletion', 'public', () => html(privacyHtml(true)));
+    router.get('/privacy-deletion.html', 'public', () => html(privacyHtml(true)));
+
     // --- OAuth: callback -----------------------------------------------------------------------------------------
     const back = (params: Record<string, string>) => redirect(`${RETURN_TO}?${new URLSearchParams(params)}`);
 

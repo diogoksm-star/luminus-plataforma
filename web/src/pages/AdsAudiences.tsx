@@ -193,8 +193,8 @@ function LookalikeModal({ a, onClose, onDone }: { a: any; onClose: () => void; o
 
 // --- leads ------------------------------------------------------------------------------------------------------------
 
-const QUESTION_LABEL: Record<string, string> = { FULL_NAME: 'Name', FIRST_NAME: 'Vorname', LAST_NAME: 'Nachname', EMAIL: 'E-Mail', PHONE: 'Telefon', CITY: 'Stadt', ZIP: 'PLZ', STREET_ADDRESS: 'Straße', COMPANY_NAME: 'Firma', JOB_TITLE: 'Beruf', STATE: 'Bundesland', COUNTRY: 'Land', DOB: 'Geburtstag', GENDER: 'Geschlecht' };
-const STANDARD: [string, string][] = [['FULL_NAME', 'Vollständiger Name'], ['EMAIL', 'E-Mail'], ['PHONE', 'Telefon'], ['CITY', 'Stadt'], ['ZIP', 'PLZ'], ['COMPANY_NAME', 'Firma']];
+const QUESTION_LABEL: Record<string, string> = { FULL_NAME: 'Nome completo', FIRST_NAME: 'Primeiro nome', LAST_NAME: 'Sobrenome', EMAIL: 'E-mail', PHONE: 'Telefone', CITY: 'Cidade', ZIP: 'CEP', STREET_ADDRESS: 'Endereço', COMPANY_NAME: 'Empresa', JOB_TITLE: 'Cargo', STATE: 'Estado', COUNTRY: 'País', DOB: 'Data de nascimento', GENDER: 'Gênero' };
+const STANDARD: [string, string][] = [['FULL_NAME', 'Nome completo'], ['EMAIL', 'E-mail'], ['PHONE', 'Telefone'], ['CITY', 'Cidade'], ['ZIP', 'CEP'], ['COMPANY_NAME', 'Empresa']];
 
 export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onCreated: (f: any) => void }) {
   const [f, setF] = useState({ name: '', headline: '', description: '', privacy_url: '', thank_title: 'Danke!', thank_body: 'Wir melden uns bei dir.', thank_url: '' });
@@ -315,10 +315,15 @@ export function AdsLeads() {
         ) : (
           <>
             <p className="small">
-              Seite: <strong>{s.page.name || s.page.id}</strong>
-              {!s.page_token && <span style={{ color: 'var(--red)' }}> · kein Seiten-Zugriff – neu verbinden mit „Lead-Formulare“</span>}
-              {s.polled_at && <span className="muted"> · zuletzt abgeholt {dt(s.polled_at)}</span>}
+              Página: <strong>{s.page.name || s.page.id}</strong>
+              {!s.page_token && <span style={{ color: 'var(--red)' }}> · sem acesso à página – reconecte com permissão de formulários</span>}
+              {s.polled_at && <span className="muted"> · última busca {dt(s.polled_at)}</span>}
             </p>
+            {!s.scope_ok && (
+              <div style={{ margin: '8px 0 12px', padding: '10px 14px', background: 'var(--yellow-bg, #fef9c3)', color: '#854d0e', borderRadius: 8, fontSize: 13, border: '1px solid #fde047' }}>
+                <strong>Permissão pendente na Meta:</strong> A sua conexão atual não possui a permissão de leitura de cadastros (<code>leads_retrieval</code>). No painel do Meta Developers (Login do Facebook para Empresas), adicione <code>leads_retrieval</code> na sua configuração e clique em "Reconectar" na aba Conexões.
+              </div>
+            )}
             <Field label="Tags für neue Leads" hint="Lösen auch „Tag hinzugefügt“-Automationen aus">
               <TagInput value={tags ?? s.tags} onChange={setTags} placeholder="Tag + Enter" />
             </Field>
@@ -392,36 +397,68 @@ export function AdsLeads() {
         )}
       </div>
 
-      {(leads.data ?? []).length > 0 && (
-        <div className="card">
-          <h2>Zuletzt importierte Leads</h2>
-          <div className="table-wrap">
+      <div className="card">
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0 }}>Leads importados {(leads.data ?? []).length > 0 ? `(${leads.data!.length})` : ''}</h2>
+          {s?.polled_at && <span className="muted small">Última checagem: {dt(s.polled_at)}</span>}
+        </div>
+        {(leads.data ?? []).length === 0 ? (
+          <p className="muted" style={{ marginTop: 10 }}>
+            Nenhum lead importado ainda nesta conta. Quando um anúncio da Meta receber cadastros ou ao clicar em &ldquo;Buscar leads agora&rdquo;, os leads aparecerão aqui com nome, contato e campanha de origem.
+          </p>
+        ) : (
+          <div className="table-wrap" style={{ marginTop: 10 }}>
             <table className="t">
               <thead>
                 <tr>
-                  <th>Zeit</th>
-                  <th>Kontakt</th>
-                  <th>Kampagne</th>
+                  <th>Data / Hora</th>
+                  <th>Contato</th>
+                  <th>E-mail & Telefone</th>
+                  <th>Campanha</th>
+                  <th>Formulário</th>
                   <th>Status</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
-                {leads.data!.slice(0, 20).map((l) => (
+                {leads.data!.map((l) => (
                   <tr key={l.leadgen_id}>
-                    <td className="muted">{dt(l.created_at)}</td>
-                    <td>{l.contact_id ? <Link to={`contacts/${l.contact_id}`}>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Kontakt'}</Link> : '–'}</td>
-                    <td className="muted">{l.campaign_name || '–'}</td>
+                    <td className="muted" style={{ whiteSpace: 'nowrap' }}>{dt(l.created_at)}</td>
                     <td>
-                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'importiert' : l.status === 'failed' ? 'Fehler' : 'übersprungen'}</Badge>
-                      {l.error && <span className="muted small"> {l.error}</span>}
+                      {l.contact_id ? (
+                        <Link to={`contacts/${l.contact_id}`} style={{ fontWeight: 600 }}>
+                          {[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Contato'}
+                        </Link>
+                      ) : (
+                        <span>{[l.first_name, l.last_name].filter(Boolean).join(' ') || '–'}</span>
+                      )}
+                    </td>
+                    <td>
+                      <div>{l.email || '–'}</div>
+                      {l.phone && <div className="muted small">{l.phone}</div>}
+                    </td>
+                    <td className="muted">{l.campaign_name || '–'}</td>
+                    <td className="muted">{l.form_name || l.form_id || '–'}</td>
+                    <td>
+                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>
+                        {l.status === 'imported' ? 'Importado' : l.status === 'failed' ? 'Falha' : 'Ignorado'}
+                      </Badge>
+                      {l.error && <div className="muted small" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={l.error}>{l.error}</div>}
+                    </td>
+                    <td className="ads-actions">
+                      {l.contact_id && (
+                        <Link to={`contacts/${l.contact_id}`} className="btn small ghost">
+                          Ver no CRM
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {newForm && <LeadFormModal onClose={() => setNewForm(false)} onCreated={() => (setNewForm(false), forms.reload())} />}
       <GoogleLeadsCard />
     </>

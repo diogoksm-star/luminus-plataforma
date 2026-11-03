@@ -27,5 +27,13 @@ it('persists a Business Login configuration and requests a session-bound code wi
     const fallback = new URL((await t.api.post('/api/ads/connect/meta/start', {})).data.url);
     expect(fallback.searchParams.has('config_id')).toBe(false);
     expect(fallback.searchParams.get('scope')).toContain('ads_read');
+
+    const priv = await t.api.raw('/privacy');
+    expect(priv.status).toBe(200);
+    expect(await priv.text()).toContain('Política de Privacidade — Luminus');
+
+    const del = await t.api.raw('/privacy/deletion');
+    expect(del.status).toBe(200);
+    expect(await del.text()).toContain('Instruções de Exclusão de Dados do Usuário');
   } finally { await t.close(); }
 });

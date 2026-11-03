@@ -114,7 +114,7 @@ export const adsLeadsModule: Module = {
     router.get('/api/ads/leads/status', 'location', (ctx) => status(ctx.locationId));
     router.get('/api/ads/leads', 'location', (ctx) =>
       db.all(
-        `SELECT l.*, c.first_name, c.last_name, c.email FROM ads_leads l LEFT JOIN contacts c ON c.id = l.contact_id AND c.location_id = l.location_id WHERE l.location_id = ? ORDER BY l.created_at DESC LIMIT 100`,
+        `SELECT l.*, c.first_name, c.last_name, c.email, c.phone, f.name AS form_name FROM ads_leads l LEFT JOIN contacts c ON c.id = l.contact_id AND c.location_id = l.location_id LEFT JOIN ads_leadforms f ON f.location_id = l.location_id AND f.form_id = l.form_id WHERE l.location_id = ? ORDER BY l.created_at DESC LIMIT 100`,
         ctx.locationId,
       ),
     );
