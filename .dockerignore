@@ -12,7 +12,6 @@ oss-export
 .oss-denylist
 *.db
 *.db-*
-!initial-pghl.db
 *.log
 android
 integrations
