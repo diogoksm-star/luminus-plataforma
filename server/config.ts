@@ -3,6 +3,21 @@ import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import type { Config } from './core/app.js';
 
+/** Keep explicit custom domains; Render's own hostname supersedes stale onrender URLs. */
+export function deploymentBaseUrl(env: NodeJS.ProcessEnv, port: number): string {
+  const configured = env.PGHL_BASE_URL?.trim();
+  const native = env.RENDER === 'true' ? env.RENDER_EXTERNAL_URL?.trim() : undefined;
+  if (native) {
+    try {
+      const target = new URL(native);
+      const previous = configured ? new URL(configured) : null;
+      const generated = !previous || previous.hostname.endsWith('.onrender.com') || ['localhost', '127.0.0.1', '[::1]'].includes(previous.hostname);
+      if (generated && target.protocol === 'https:' && target.hostname.endsWith('.onrender.com') && !target.username && !target.password) return target.origin;
+    } catch { /* Preserve existing explicit configuration if deployment metadata is invalid. */ }
+  }
+  return (configured ?? `http://localhost:${port}`).replace(/\/$/, '');
+}
+
 /** Reads settings from the environment (see .env.example). */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const dataDir = resolve(env.PGHL_DATA_DIR ?? './data');
@@ -32,7 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: env.PGHL_HOST ?? (behindProxy ? '0.0.0.0' : '127.0.0.1'),
     dataDir,
     dbFile: join(dataDir, 'pghl.db'),
-    baseUrl: (env.PGHL_BASE_URL ?? `http://localhost:${port}`).replace(/\/$/, ''),
+    baseUrl: deploymentBaseUrl(env, port),
     webDir: resolve(env.PGHL_WEB_DIR ?? './dist-web'),
     behindProxy,
     proxyHops: Math.max(1, Number(env.PGHL_PROXY_HOPS ?? 1) || 1),
