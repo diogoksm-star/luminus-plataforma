@@ -204,7 +204,21 @@ export const adsCampaignsModule: Module = {
       return { from: addDaysYmd(to, -29), to };
     };
 
-    const metricsOf = (r: any) => ({ spend_cents: r.spend_cents, impressions: r.impressions, clicks: r.clicks, ctr: r.ctr, platform_leads: r.platform_leads, crm_leads: r.crm_leads, cpl_cents: r.cpl_cents, revenue_cents: r.revenue_cents, roas: r.roas, currency: r.currency });
+    const metricsOf = (r: any) => ({
+      spend_cents: r.spend_cents,
+      impressions: r.impressions,
+      clicks: r.clicks,
+      ctr: r.ctr,
+      cpc_cents: r.cpc_cents ?? (r.clicks ? Math.round(r.spend_cents / r.clicks) : null),
+      cpm_cents: r.cpm_cents ?? (r.impressions ? Math.round((r.spend_cents / r.impressions) * 1000) : null),
+      platform_leads: r.platform_leads,
+      crm_leads: r.crm_leads,
+      cpl_cents: r.cpl_cents,
+      cpl_platform_cents: r.cpl_platform_cents ?? (r.platform_leads ? Math.round(r.spend_cents / r.platform_leads) : null),
+      revenue_cents: r.revenue_cents,
+      roas: r.roas,
+      currency: r.currency,
+    });
 
     /** HyperLevel's campaigns, the ad account's other campaigns and the numbers of the ad reporting in one list. */
     const listAll = (locationId: string, from: string, to: string, model: 'first' | 'last') => {

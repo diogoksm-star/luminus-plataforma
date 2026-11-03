@@ -252,8 +252,11 @@ export const adsModule: Module = {
           deals_won: crm.deals_won,
           revenue_cents: crm.revenue_cents,
           cpl_cents: crm.leads ? Math.round(c.spend_cents / crm.leads) : null,
-          roas: c.spend_cents ? Math.round((crm.revenue_cents / c.spend_cents) * 100) / 100 : null,
+          cpl_platform_cents: c.platform_leads ? Math.round(c.spend_cents / c.platform_leads) : null,
+          roas: c.spend_cents && crm.revenue_cents > 0 ? Math.round((crm.revenue_cents / c.spend_cents) * 100) / 100 : null,
           ctr: c.impressions ? Math.round((c.clicks / c.impressions) * 10000) / 100 : null,
+          cpc_cents: c.clicks ? Math.round(c.spend_cents / c.clicks) : null,
+          cpm_cents: c.impressions ? Math.round((c.spend_cents / c.impressions) * 1000) : null,
         };
       });
       const t = rows.reduce((s, r) => ({ spend_cents: s.spend_cents + r.spend_cents, impressions: s.impressions + r.impressions, clicks: s.clicks + r.clicks, platform_leads: s.platform_leads + r.platform_leads, crm_leads: s.crm_leads + r.crm_leads, revenue_cents: s.revenue_cents + r.revenue_cents }), { spend_cents: 0, impressions: 0, clicks: 0, platform_leads: 0, crm_leads: 0, revenue_cents: 0 });
@@ -265,7 +268,15 @@ export const adsModule: Module = {
         attribution: !!attr,
         rows,
         days,
-        totals: { ...t, cpl_cents: t.crm_leads ? Math.round(t.spend_cents / t.crm_leads) : null, roas: t.spend_cents ? Math.round((t.revenue_cents / t.spend_cents) * 100) / 100 : null },
+        totals: {
+          ...t,
+          cpl_cents: t.crm_leads ? Math.round(t.spend_cents / t.crm_leads) : null,
+          cpl_platform_cents: t.platform_leads ? Math.round(t.spend_cents / t.platform_leads) : null,
+          roas: t.spend_cents && t.revenue_cents > 0 ? Math.round((t.revenue_cents / t.spend_cents) * 100) / 100 : null,
+          ctr: t.impressions ? Math.round((t.clicks / t.impressions) * 10000) / 100 : null,
+          cpc_cents: t.clicks ? Math.round(t.spend_cents / t.clicks) : null,
+          cpm_cents: t.impressions ? Math.round((t.spend_cents / t.impressions) * 1000) : null,
+        },
       };
     };
     app.services.adsReport = buildReport;
