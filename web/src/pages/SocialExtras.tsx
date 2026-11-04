@@ -58,6 +58,75 @@ function SocialApprovals({ channels }: { channels: any[] }) {
     integration_ids: string[];
   }>(null);
   const [link, setLink] = useState('');
+  const [showBulk, setShowBulk] = useState(false);
+  const [bulkText, setBulkText] = useState('');
+
+  const parseBulkMarkdown = (raw: string) => {
+    if (!raw.trim()) return;
+
+    // Extract Title from markdown heading if available
+    const headerMatch = raw.match(/^#\s+(.+)$/m);
+    const suggestedTitle = headerMatch ? headerMatch[1].replace(/[✈️|*]/g, '').trim() : '';
+
+    let parts = raw.split(/\n(?=##\s+.*?ROTEIRO\s+\d+)/i);
+    if (parts.length <= 1) {
+      parts = raw.split(/\n(?=##\s+)/);
+    }
+    if (parts.length <= 1) {
+      parts = raw.split(/\n---\n/);
+    }
+
+    const extracted: PostItemForm[] = [];
+    for (const part of parts) {
+      let trimmed = part.trim();
+      if (!trimmed) continue;
+      if (trimmed.startsWith('# ') || trimmed.includes('Visão Geral')) continue;
+
+      // Cut off any appendix or footer instructions like 'Como Funciona'
+      trimmed = trimmed.split(/\n(?=##\s+.*?Como Funciona)/i)[0].trim();
+      trimmed = trimmed.replace(/---+\s*$/, '').trim();
+
+      const lines = trimmed.split('\n');
+      const firstLine = lines[0].replace(/^#+\s*/, '').trim();
+      if (!firstLine || (parts.length > 2 && !/ROTEIRO/i.test(firstLine) && extracted.length === 0)) continue;
+
+      let title = firstLine;
+      if (title.length > 120) title = title.slice(0, 117) + '...';
+
+      let item_type: 'script' | 'video' | 'image' = 'script';
+      if (/carrossel|lâmina|imagem|arte/i.test(title) || /carrossel|lâmina/i.test(trimmed)) {
+        item_type = 'image';
+      } else if (/vídeo falado|vídeo tela verde|tela verde|vídeo/i.test(title)) {
+        item_type = 'video';
+      }
+
+      extracted.push({
+        title,
+        item_type,
+        content: trimmed,
+        video_url: '',
+        upload_ids: [],
+        uploads: [],
+        date: '',
+      });
+    }
+
+    if (extracted.length > 0) {
+      setForm((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          title: prev.title || suggestedTitle || 'Pacote de 06 Roteiros — Arven Travel',
+          posts: extracted,
+        };
+      });
+      setShowBulk(false);
+      setBulkText('');
+      toast(`✓ ${extracted.length} roteiros importados com sucesso!`);
+    } else {
+      toast('Não foi possível identificar roteiros no texto informado.');
+    }
+  };
 
   const uploadImage = async (itemIdx: number, files: FileList) => {
     for (const file of [...files].slice(0, 4)) {
@@ -127,31 +196,33 @@ function SocialApprovals({ channels }: { channels: any[] }) {
 
   return (
     <div className="card" data-tour="social-approvals">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
         <div>
-          <h2 style={{ margin: '0 0 4px' }}>Central de Aprovação de Roteiros & Criativos</h2>
+          <h2 style={{ margin: '0 0 4px', color: 'var(--text)' }}>Central de Aprovação de Roteiros & Criativos</h2>
           <p className="muted small" style={{ margin: 0 }}>
             Envie roteiros (para gravação) ou copies com vídeo e arte para validação do cliente via link seguro sem login.
           </p>
         </div>
         <button
           className="btn small"
-          onClick={() =>
+          style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
+          onClick={() => {
+            setShowBulk(false);
             setForm({
               title: '',
               posts: [{ title: '', item_type: 'script', content: '', video_url: '', upload_ids: [], uploads: [], date: '' }],
               integration_ids: [],
-            })
-          }
+            });
+          }}
         >
-          + Enviar Roteiros para Aprovação
+          + Novo Lote para Aprovação
         </button>
       </div>
 
       {link && (
-        <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: '16px 20px', marginTop: 16 }}>
+        <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: 12, padding: '16px 20px', marginTop: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
-            <strong style={{ color: '#065f46', fontSize: 15 }}>✓ Link de Aprovação do Cliente Criado!</strong>
+            <strong style={{ color: '#10b981', fontSize: 15 }}>✓ Link de Aprovação do Cliente Criado!</strong>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 className="btn small"
@@ -175,7 +246,7 @@ function SocialApprovals({ channels }: { channels: any[] }) {
               </a>
             </div>
           </div>
-          <code style={{ overflowWrap: 'anywhere', fontSize: 13, color: '#047857' }}>{link}</code>
+          <code style={{ overflowWrap: 'anywhere', fontSize: 13, color: '#34d399' }}>{link}</code>
         </div>
       )}
 
@@ -199,25 +270,25 @@ function SocialApprovals({ channels }: { channels: any[] }) {
                 const badgeText = a.video_url ? '🎬 Vídeo' : a.upload_ids?.length ? '🖼️ Arte' : '📝 Roteiro';
                 return (
                   <tr key={a.id}>
-                    <td style={{ maxWidth: 420 }}>
+                    <td style={{ maxWidth: 460 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 6px', background: '#f1f5f9', borderRadius: 4, color: '#475569' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: 'rgba(201, 162, 39, 0.15)', border: '1px solid rgba(201, 162, 39, 0.3)', borderRadius: 99, color: 'var(--brand, #C9A227)' }}>
                           {badgeText}
                         </span>
-                        <strong>{a.title || 'Roteiro sem título'}</strong>
+                        <strong style={{ color: 'var(--text)' }}>{a.title || 'Roteiro sem título'}</strong>
                       </div>
-                      <div style={{ whiteSpace: 'pre-wrap', color: '#334155', fontSize: 14 }}>
-                        {String(a.content).slice(0, 140)}...
+                      <div style={{ whiteSpace: 'pre-wrap', color: 'var(--muted)', fontSize: 13, lineHeight: 1.5, maxHeight: 68, overflow: 'hidden' }}>
+                        {String(a.content).slice(0, 180)}...
                       </div>
                       {a.note && (
-                        <div style={{ marginTop: 6, fontSize: 13, color: '#92400e', background: '#fef3c7', padding: '4px 8px', borderRadius: 6 }}>
+                        <div style={{ marginTop: 6, fontSize: 13, color: '#fbbf24', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.25)', padding: '6px 10px', borderRadius: 6 }}>
                           💬 <strong>Feedback do cliente:</strong> "{a.note}"
                         </div>
                       )}
                       {a.error && a.status === 'approved' && <div className="small muted" style={{ marginTop: 4 }}>{a.error}</div>}
                     </td>
                     <td>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{a.link_title || 'Lote de aprovação'}</div>
+                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)' }}>{a.link_title || 'Lote de aprovação'}</div>
                       <div className="muted small">
                         {a.publish_at ? `Previsto: ${dt(a.publish_at)}` : 'Data aberta'}
                       </div>
@@ -253,38 +324,120 @@ function SocialApprovals({ channels }: { channels: any[] }) {
 
       {form && (
         <Modal
-          title="Enviar Roteiros / Materiais para Aprovação"
+          title="Novo Lote de Roteiros para Aprovação"
           onClose={() => setForm(null)}
           wide
           footer={
-            <button className="btn" disabled={!form.posts.some((p) => p.content.trim())} onClick={create}>
-              Gerar Link de Aprovação
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', flexWrap: 'wrap', gap: 10 }}>
+              <span className="muted small">Total: <strong>{form.posts.filter((p) => p.content.trim()).length}</strong> roteiro(s) preenchido(s)</span>
+              <button
+                className="btn"
+                style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
+                disabled={!form.posts.some((p) => p.content.trim())}
+                onClick={create}
+              >
+                Gerar Link de Aprovação do Cliente
+              </button>
+            </div>
           }
         >
-          <Field label="Identificação do Lote (visível para o cliente)" hint="Ex: Roteiros Novembro — Dr. Guilherme Braga ou 5 Roteiros — Arven Travel">
+          <Field label="Identificação do Lote (visível no topo para o cliente)" hint="Ex: Pacote Oficial de 06 Roteiros — Arven Travel">
             <Input
               value={form.title}
               onChange={(v) => setForm({ ...form, title: v })}
-              placeholder="Ex: Roteiros de Gravação — Semana 1"
+              placeholder="Ex: Pacote de 06 Roteiros — Arven Travel"
               autoFocus
             />
           </Field>
 
-          <div style={{ marginTop: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '20px 0 12px', flexWrap: 'wrap', gap: 10, borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
+            <div>
+              <strong style={{ fontSize: 15, color: 'var(--text)' }}>Materiais do Lote ({form.posts.length})</strong>
+              <div className="muted small">Edite individualmente ou use a importação em lote para subir múltiplos roteiros de uma vez.</div>
+            </div>
+            <button
+              type="button"
+              className="btn small secondary"
+              style={{ borderColor: 'var(--brand, #C9A227)', color: 'var(--brand, #C9A227)', fontWeight: 600 }}
+              onClick={() => setShowBulk(!showBulk)}
+            >
+              ⚡ {showBulk ? 'Fechar Importador em Lote' : 'Subir Roteiros em Escala (.md)'}
+            </button>
+          </div>
+
+          {showBulk && (
+            <div style={{ background: 'var(--panel-alt, rgba(255,255,255,0.04))', border: '1px solid var(--brand, #C9A227)', borderRadius: 12, padding: 18, marginBottom: 20 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <strong style={{ fontSize: 15, color: 'var(--text)' }}>📋 Importar Roteiros em Escala</strong>
+                  <div className="muted small" style={{ marginTop: 2 }}>Selecione um arquivo .md do computador ou cole o texto abaixo. Detecta os 6 roteiros, ganchos e legendas.</div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="file"
+                    accept=".md,.txt,.markdown"
+                    id="bulk-file-md-upload"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = (evt) => {
+                        const raw = String(evt.target?.result || '');
+                        parseBulkMarkdown(raw);
+                      };
+                      reader.readAsText(file);
+                    }}
+                  />
+                  <label
+                    htmlFor="bulk-file-md-upload"
+                    className="btn small"
+                    style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700, cursor: 'pointer', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    📂 Carregar Arquivo .md
+                  </label>
+                </div>
+              </div>
+              <Textarea
+                rows={7}
+                value={bulkText}
+                onChange={setBulkText}
+                placeholder="Ou cole aqui o conteúdo do arquivo Markdown com os roteiros (separados por ## ROTEIRO)..."
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn small"
+                  disabled={!bulkText.trim()}
+                  onClick={() => parseBulkMarkdown(bulkText)}
+                >
+                  Processar e Importar Texto Colado
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div>
             {form.posts.map((p, i) => (
               <div
                 key={i}
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--panel-alt, rgba(255, 255, 255, 0.03))',
+                  border: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
                   borderRadius: 12,
                   padding: 16,
                   marginBottom: 16,
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <strong style={{ fontSize: 15, color: '#0f172a' }}>Material #{i + 1}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: 'var(--brand, #C9A227)', color: '#000', borderRadius: 99 }}>
+                      #{i + 1}
+                    </span>
+                    <strong style={{ fontSize: 15, color: 'var(--text)' }}>
+                      {p.title || `Material #${i + 1}`}
+                    </strong>
+                  </div>
                   {form.posts.length > 1 && (
                     <button
                       type="button"
@@ -301,7 +454,7 @@ function SocialApprovals({ channels }: { channels: any[] }) {
                     <Input
                       value={p.title}
                       onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, title: v } : x)) })}
-                      placeholder="Ex: Roteiro 01 — Mitos do Procedimento"
+                      placeholder="Ex: ROTEIRO 01 — Reels B-Roll (7 a 10s)"
                     />
                   </Field>
                   <Field label="Tipo de Material">
@@ -357,17 +510,13 @@ function SocialApprovals({ channels }: { channels: any[] }) {
 
                 <Field
                   label={p.item_type === 'script' ? 'Texto do Roteiro (Copy)' : 'Texto / Legenda / Copy'}
-                  hint={p.item_type === 'script' ? 'Dica: divida em [Gancho], [Corpo], [CTA] e [Orientações de Gravação]' : undefined}
+                  hint="Você pode incluir Hook, Direção Visual, Legenda e CTA."
                 >
                   <Textarea
                     rows={6}
                     value={p.content}
                     onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, content: v } : x)) })}
-                    placeholder={
-                      p.item_type === 'script'
-                        ? "Ex:\n[Gancho] Se você sente dor lombar ao treinar...\n\n[Corpo] Isso normalmente acontece por falta de mobilidade...\n\n[CTA] Comente 'ALIVIO' para receber o protocolo no direct."
-                        : "Digite a copy ou legenda aqui..."
-                    }
+                    placeholder="Digite ou cole o roteiro completo aqui..."
                   />
                 </Field>
 
@@ -397,7 +546,7 @@ function SocialApprovals({ channels }: { channels: any[] }) {
                 })
               }
             >
-              + Adicionar outro roteiro ao mesmo lote
+              + Adicionar outro roteiro ao lote
             </button>
           </div>
 

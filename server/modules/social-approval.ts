@@ -177,6 +177,36 @@ export const socialApprovalModule: Module = {
       return l && l.expires_at > now() ? l : undefined;
     };
     const fmt = (iso: string | null, tz: string) => (iso ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }).format(new Date(iso)) : '');
+
+    const formatScriptContent = (raw: string): string => {
+      let text = escapeHtml(raw);
+      // Strip leading redundant heading if present
+      text = text.replace(/^##\s+.*?(?:\r?\n)+/i, '');
+
+      // Code blocks (e.g. captions / spoken scripts)
+      text = text.replace(/```(?:text)?\s*([\s\S]*?)```/g, (_m, code) => {
+        return `<div style="background:#0f172a;color:#f8fafc;padding:16px 18px;border-radius:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13.5px;line-height:1.7;margin:12px 0;white-space:pre-wrap;border-left:4px solid #C9A227;box-shadow:inset 0 1px 3px rgba(0,0,0,0.4);">${code.trim()}</div>`;
+      });
+
+      // Blockquotes (> hook or highlight)
+      text = text.replace(/(?:^|\n)&gt;\s*([\s\S]*?)(?=\n\n|\n[^\s&]|$)/g, (_m, quote) => {
+        return `\n<div style="background:#fffbeb;border-left:4px solid #C9A227;padding:12px 18px;border-radius:8px;margin:12px 0;font-size:15px;color:#92400e;font-weight:600;line-height:1.6;">${quote.trim()}</div>\n`;
+      });
+
+      // Headings (###)
+      text = text.replace(/(?:^|\n)###\s*(.+?)(?=\n|$)/g, (_m, heading) => {
+        return `\n<div style="font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#854d0e;background:#fef3c7;padding:4px 10px;border-radius:6px;display:inline-block;margin:16px 0 8px;border:1px solid #fde68a;">${heading.trim()}</div>\n`;
+      });
+
+      // Bold
+      text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+      // Bullets
+      text = text.replace(/(?:^|\n)\*\s+(.+?)(?=\n|$)/g, '\n<div style="display:flex;gap:8px;margin:4px 0 4px 6px;align-items:flex-start;"><span style="color:#C9A227;font-weight:bold;line-height:1.5;">•</span><span style="color:#334155;">$1</span></div>');
+
+      return `<div style="font-size:14.5px;line-height:1.75;color:#1e293b;">${text.trim()}</div>`;
+    };
+
     const reviewPage = (raw: string, l: any, notice = '') => {
       const loc = app.location(l.location_id);
       const tz = loc?.timezone || 'America/Sao_Paulo';
@@ -214,6 +244,7 @@ export const socialApprovalModule: Module = {
           return `<div class="card" style="margin-bottom:24px;border:1px solid #e2e8f0;border-radius:14px;padding:24px;background:#ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.03);">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid #f1f5f9;padding-bottom:12px;">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span style="font-size:11px;font-weight:700;padding:2px 8px;background:#C9A227;color:#000;border-radius:99px;">#${i + 1}</span>
       ${typeBadge}
       <h2 style="font-size:18px;font-weight:700;margin:0;color:#0f172a;">${itemTitle}</h2>
     </div>
@@ -229,7 +260,9 @@ export const socialApprovalModule: Module = {
     <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">
       ${isScript ? '📄 Conteúdo do Roteiro:' : '💬 Texto / Copy:'}
     </div>
-    <div style="white-space:pre-wrap;font-size:15px;line-height:1.7;color:#1e293b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">${escapeHtml(a.content)}</div>
+    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:18px;">
+      ${formatScriptContent(a.content)}
+    </div>
   </div>
 
   ${imgs}
