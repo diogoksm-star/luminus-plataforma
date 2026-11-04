@@ -77,7 +77,7 @@ const { UmzugAssistent } = lazyPages(() => import('./pages/UmzugAssistent'), 'Um
 import { DEFAULT_BRANDING, SessionCtx, applyBranding, can, takeLocParam, type Branding, type Session } from './session';
 import { Menu, Search as SearchIcon } from 'lucide-react';
 import { Icon, type IconName } from './icons';
-import { CommandPalette } from './nav';
+import { CommandPalette, MobileSubaccountPicker } from './nav';
 import { InstallHint, registerPwa } from './pwa';
 // iPhone, iPad and foldables (docs/ios-web-app.md): bottom bar, number on the app icon, viewport/keyboard handling; the rest is a lazy chunk.
 import './ios/ios.css';
@@ -471,6 +471,7 @@ function Shell({ session, children }: { session: Session; children: ReactNode })
           <button className="btn secondary small menu-btn" data-tour="menu" onClick={() => setOpen(!open)} aria-label={t('Menü')} aria-expanded={open} aria-controls="side-nav">
             <Menu size={18} />
           </button>
+          <MobileSubaccountPicker />
           <Later>
             <FocusEnter place="top" />
           </Later>
@@ -478,14 +479,16 @@ function Shell({ session, children }: { session: Session; children: ReactNode })
           <button className="btn secondary small jump-btn" data-tour="jump" onClick={() => window.dispatchEvent(new Event('pghl:palette'))} title={t('Projekt, Seite oder Claude-Sitzung (Strg+K)')}>
             <SearchIcon size={14} /> {t('Springen')} <kbd>{t(modKey(navigator.platform ?? '', navigator.userAgent))} K</kbd>
           </button>
-          <Deferred>
-            <PresenceBar nav={nav} />
+          <div className="topbar-actions">
             {can(session, 'contacts') && <PmTopbar />}
-            <HistoryButton />
-            <AgentButton />
-            <FeedbackButton />
-            <HelpButton />
-          </Deferred>
+            <Deferred>
+              <PresenceBar nav={nav} />
+              <HistoryButton />
+              <AgentButton />
+              <FeedbackButton />
+              <HelpButton />
+            </Deferred>
+          </div>
         </div>
         <div className="content" key={session.locationId}>
           <SaasBanner account={session.saas as any} onChange={session.reload} />

@@ -108,13 +108,58 @@ html[data-keyboard='open'] .modal { max-height: calc(var(--vv-h, 100dvh) - 16px)
 
 /* topbar on narrow screens: row 1 menu + search, row 2 the tools; it scrolls away with the page (the bar below stays) */
 @media (max-width: 599.98px) {
-  :root .topbar { position: static; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
-  :root .topbar .menu-btn { order: 0; }
-  :root .topbar .search { order: 1; flex: 1 1 0; max-width: none; min-width: 0; }
-  :root .topbar > :not(.menu-btn):not(.search) { order: 2; }
-  :root .topbar::after { content: ''; order: 1; flex: 0 0 100%; height: 0; }
-  :root .topbar .btn.small { padding-left: 4px; padding-right: 4px; min-width: 44px; justify-content: center; }
-  :root .topbar .jump-btn { display: none; }
+  :root .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  :root .topbar::after { display: none; }
+  :root .topbar .menu-btn { flex-shrink: 0; min-width: 38px; height: 38px; }
+  :root .topbar .search { display: none; }
+  :root .topbar .jump-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  :root .topbar .jump-btn kbd,
+  :root .topbar .jump-btn span { display: none; }
+  :root .topbar .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  :root .topbar .pm-bell {
+    position: relative;
+    padding: 6px;
+    min-width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  :root .topbar .pm-bell-n {
+    top: 0px;
+    right: 0px;
+  }
+  :root .topbar .pm-chip { display: none; }
+  :root .topbar-actions > :not(.pm-bell):not(.topbar-actions) { display: inline-flex; }
   /* a conversation fills the screen like in Messages: no header above it, "‹ Liste" and the bar below get you out */
   :root .main:has(.inbox.has-sel) > .topbar, :root .page-head:has(+ .inbox.has-sel) { display: none; }
   :root .page-head:has(+ .inbox) p.muted { display: none; }

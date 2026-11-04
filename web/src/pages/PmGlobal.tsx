@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { Link, act, navigate } from '../ui';
 import { Pop, fmtHMS, useTick } from './PmKit';
 import { useT } from '../i18n';
+import { useSession } from '../session';
 
 /** Topbar of the app: the running timer (wherever it was started) and the planner's notifications. */
 
@@ -22,12 +23,13 @@ interface Note {
   title: string;
   body: string;
   task_id: string | null;
+  location_id?: string;
   link?: string;
   read_at: string | null;
   created_at: string;
 }
 
-const ICONS: Record<string, string> = { mention: 'chat', assigned: 'contact', due: 'schedule', overdue: 'flag', comment: 'chat', status: 'ok', timer: 'wait', timesheet: 'schedule', watch: 'opened', budget: 'price', approval: 'shield' };
+const ICONS: Record<string, string> = { lead: 'contact', appointment: 'calendars', call: 'phone', call_missed: 'phone', mention: 'chat', assigned: 'contact', due: 'schedule', overdue: 'flag', comment: 'chat', status: 'ok', timer: 'wait', timesheet: 'schedule', watch: 'opened', budget: 'price', approval: 'shield' };
 
 function Clock({ since }: { since: string }) {
   useTick(1000);
@@ -84,6 +86,7 @@ function TimerChip() {
 
 function Bell() {
   const t = useT('shell');
+  const session = useSession();
   const [data, setData] = useState<{ unread: number; items: Note[] }>({ unread: 0, items: [] });
   const load = () => api.get<{ unread: number; items: Note[] }>('/api/pm/notifications?limit=20').then(setData, () => undefined);
   const first = useRef(true);
@@ -137,8 +140,12 @@ function Bell() {
                 if (!n.read_at) await api.post('/api/pm/notifications/read', { ids: [n.id] }).catch(() => undefined);
                 close();
                 void load();
-                if (n.task_id) navigate(`pm/task/${n.task_id}`);
-                else if (n.link?.startsWith('/app/')) navigate(n.link.slice(5));
+                const targetPage = n.task_id ? `pm/task/${n.task_id}` : n.link?.startsWith('/app/') ? n.link.slice(5) : n.link ?? 'pm';
+                if (n.location_id && n.location_id !== session.locationId) {
+                  session.switchLocation(n.location_id, targetPage);
+                } else {
+                  navigate(targetPage);
+                }
               }}
             >
               <Icon name={(ICONS[n.kind] ?? 'notify') as any} size={15} />

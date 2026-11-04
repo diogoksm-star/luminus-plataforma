@@ -129,6 +129,7 @@ export default {
   'Projekt, Seite, Dokument, Claude-Sitzung oder Codex-Aufgabe…': 'Project, page, document, Claude session or Codex task…',
   '↑↓ auswählen · Enter öffnen · Esc schließen': '↑↓ select · Enter open · Esc close',
   // bottom bar
+  Projekte: 'Projects',
   Start: 'Home',
   Nachrichten: 'Inbox',
   Deals: 'Deals',

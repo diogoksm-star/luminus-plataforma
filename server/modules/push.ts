@@ -17,12 +17,14 @@ import { hiddenUser } from '../core/permissions.js';
  */
 
 export const PUSH_KINDS: Record<string, { label: string; perm: string }> = {
-  messages: { label: 'Neue Nachrichten', perm: 'conversations' },
-  uptime: { label: 'Website nicht erreichbar / wieder online', perm: 'dashboard' },
-  tasks: { label: 'Aufgaben (zugewiesen, heute fällig)', perm: 'contacts' },
-  payments: { label: 'Zahlungen und Käufe', perm: 'payments' },
-  feedback: { label: 'Meine Meldungen & Wünsche (Antworten, Status)', perm: '' },
-  canvas: { label: 'Canvas: Erwähnungen in Kommentaren', perm: 'canvas' },
+  leads: { label: 'Novos Leads & Formulários', perm: 'contacts' },
+  calls: { label: 'Chamadas & Agendamentos', perm: 'conversations' },
+  messages: { label: 'Novas Mensagens', perm: 'conversations' },
+  uptime: { label: 'Status de Sites e Páginas', perm: 'dashboard' },
+  tasks: { label: 'Tarefas (atribuídas, vencendo hoje)', perm: 'contacts' },
+  payments: { label: 'Pagamentos e Vendas', perm: 'payments' },
+  feedback: { label: 'Feedback & Chamados', perm: '' },
+  canvas: { label: 'Canvas: Menções e Comentários', perm: 'canvas' },
 };
 
 export interface PushInput {
@@ -211,6 +213,121 @@ export const pushModule: Module = {
 
     // A busy chat must not buzz for every line: one push per conversation and half minute.
     const lastConv = new Map<string, number>();
+        // --- Lead notification (via form, funnel, webhook or API) ---
+    app.events.on('contact.created', async (e) => {
+      const c = e.data.contact ?? db.get('SELECT * FROM contacts WHERE id = ? AND location_id = ?', e.data.contactId, e.locationId);
+      if (!c) return;
+      const name = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.name || c.email || c.phone || 'Novo Lead';
+      const loc = app.location(e.locationId)?.name ?? 'Subconta';
+
+      let customObj: any = {};
+      try {
+        customObj = typeof c.custom === 'string' ? JSON.parse(c.custom || '{}') : (c.custom ?? {});
+      } catch {}
+
+      const faturamento = customObj.faturamento || customObj.faturamento_mensal || '';
+      const tags = Array.isArray(c.tags) ? c.tags.join(', ') : (typeof c.tags === 'string' && c.tags.startsWith('[') ? JSON.parse(c.tags).join(', ') : c.tags) || '';
+
+      const parts = [
+        c.phone ? `📱 ${c.phone}` : null,
+        faturamento ? `💰 Fat: ${faturamento}` : null,
+        c.source ? `Origem: ${c.source}` : null,
+        tags ? `Tags: ${tags}` : null,
+      ].filter(Boolean);
+
+      const body = parts.join(' · ') || 'Novo lead cadastrado no funil/site';
+      const title = `🚨 Novo Lead: ${name} · ${loc}`;
+      const url = `/app/contacts/${c.id}`;
+
+      await fire({
+        locationId: e.locationId,
+        kind: 'leads',
+        title,
+        body,
+        url,
+        tag: `lead-${c.id}`,
+        urgency: 'high',
+        actions: [{ action: 'open', title: 'Ver Lead', url }],
+      });
+
+      const users = audience(e.locationId, 'contacts');
+      for (const uid of users) {
+        try {
+          db.run(
+            `INSERT INTO pm_notifications (id, location_id, user_id, kind, task_id, project_id, title, body, link, ref, read_at, created_at)
+             VALUES (?, ?, ?, 'lead', NULL, NULL, ?, ?, ?, ?, NULL, ?)
+             ON CONFLICT DO NOTHING`,
+            id(), e.locationId, uid, title, body, url, `lead:${c.id}`, now()
+          );
+        } catch {}
+      }
+    });
+
+    // --- Appointment booked (calendar, widget) ---
+    app.events.on('appointment.booked', async (e) => {
+      const a = e.data.appointment ?? {};
+      const c = e.data.contactId ? db.get('SELECT * FROM contacts WHERE id = ? AND location_id = ?', e.data.contactId, e.locationId) : null;
+      const who = c ? ([c.first_name, c.last_name].filter(Boolean).join(' ') || c.name || c.email || c.phone) : 'Contato';
+      const loc = app.location(e.locationId)?.name ?? 'Subconta';
+      const title = `📅 Consulta/Call Agendada: ${who} · ${loc}`;
+      const when = a.start_at ? new Date(a.start_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Data a confirmar';
+      const body = `${a.title || 'Reunião/Call'} · ${when}`;
+      const url = '/app/calendars';
+
+      await fire({
+        locationId: e.locationId,
+        kind: 'calls',
+        title,
+        body,
+        url,
+        tag: `appt-${a.id ?? id()}`,
+        urgency: 'high',
+      });
+
+      const users = audience(e.locationId, 'conversations');
+      for (const uid of users) {
+        try {
+          db.run(
+            `INSERT INTO pm_notifications (id, location_id, user_id, kind, task_id, project_id, title, body, link, ref, read_at, created_at)
+             VALUES (?, ?, ?, 'appointment', NULL, NULL, ?, ?, ?, ?, NULL, ?)
+             ON CONFLICT DO NOTHING`,
+            id(), e.locationId, uid, title, body, url, `appt:${a.id ?? id()}`, now()
+          );
+        } catch {}
+      }
+    });
+
+    // --- Missed Call ---
+    app.events.on('call.missed', async (e) => {
+      const from = e.data.from || 'Número não identificado';
+      const loc = app.location(e.locationId)?.name ?? 'Subconta';
+      const title = `📞 Chamada Perdida · ${loc}`;
+      const body = `Ligação não atendida de ${from}`;
+      const url = '/app/calls';
+
+      await fire({
+        locationId: e.locationId,
+        kind: 'calls',
+        title,
+        body,
+        url,
+        tag: `call-${e.data.callId ?? id()}`,
+        urgency: 'normal',
+      });
+
+      const users = audience(e.locationId, 'conversations');
+      for (const uid of users) {
+        try {
+          db.run(
+            `INSERT INTO pm_notifications (id, location_id, user_id, kind, task_id, project_id, title, body, link, ref, read_at, created_at)
+             VALUES (?, ?, ?, 'call_missed', NULL, NULL, ?, ?, ?, ?, NULL, ?)
+             ON CONFLICT DO NOTHING`,
+            id(), e.locationId, uid, title, body, url, `call:${e.data.callId ?? id()}`, now()
+          );
+        } catch {}
+      }
+    });
+
     app.events.on('message.inbound', (e) => {
       const m = e.data.message ?? {};
       const c = e.data.contact ?? {};
@@ -222,7 +339,7 @@ export const pushModule: Module = {
         if (lastConv.size > 5000) lastConv.clear();
       }
       const who = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt';
-      const label = m.channel === 'email' ? 'Neue E-Mail' : m.channel === 'sms' ? 'Neue SMS' : m.channel === 'chat' ? 'Neue Chat-Nachricht' : 'Neue Nachricht';
+      const label = m.channel === 'email' ? 'Novo E-mail' : m.channel === 'sms' ? 'Novo SMS' : m.channel === 'chat' ? 'Nova Mensagem no Chat' : m.channel === 'whatsapp' ? 'Nova Mensagem no WhatsApp' : 'Nova Mensagem';
       // Assigned contacts notify their owner only; everyone else's go to the team.
       // A conversation with an assignee (Team-Posteingang) tells only them; otherwise the contact's owner, otherwise the team.
       const owner = (conv ? (app.services.inboxAudience?.(e.locationId, conv) as string[] | undefined) : undefined) ?? (c.assigned_to && mayAccess(c.assigned_to, e.locationId) ? [c.assigned_to as string] : undefined);
@@ -230,7 +347,7 @@ export const pushModule: Module = {
         locationId: e.locationId,
         userIds: owner,
         kind: 'messages',
-        title: `${label} von ${who}${projectSuffix(e.locationId)}`,
+        title: `${label} de ${who}${projectSuffix(e.locationId)}`,
         body: [m.subject, preview(m.body)].filter(Boolean).join(' – '),
         url: conv ? `/app/conversations/${conv}` : '/app/conversations',
         tag: conv ? `conv-${conv}` : undefined,
@@ -254,23 +371,26 @@ export const pushModule: Module = {
 
     // Tasks: assigned to someone else (through the app, API or MCP) …
     const seen = (taskId: string, kind: string) => db.run('INSERT OR IGNORE INTO push_task_seen (task_id, kind, at) VALUES (?, ?, ?)', taskId, kind, now()).changes === 0;
-    const due = (d: string | null) => (d ? new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '');
+    const due = (d: string | null) => (d ? new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
     function taskAssigned(locationId: string, task: any, actorId?: string) {
       if (!task?.assigned_to || task.done) return;
       if (seen(task.id, `assigned:${task.assigned_to}`)) return;
       if (task.assigned_to === actorId || !mayAccess(task.assigned_to, locationId)) return;
+      const url = task.project_id ? `/app/pm/task/${task.id}` : '/app/tasks';
       void fire({
         locationId,
         userIds: [task.assigned_to],
         kind: 'tasks',
-        title: `Neue Aufgabe für dich${projectSuffix(locationId)}`,
-        body: `${task.title}${task.due_at ? ` · fällig ${due(task.due_at)}` : ''}`,
-        url: '/app/tasks',
+        title: `Nova tarefa para você${projectSuffix(locationId)}`,
+        body: `${task.title}${task.due_at ? ` · prazo ${due(task.due_at)}` : ''}`,
+        url,
         tag: `task-${task.id}`,
       });
     }
     app.afterWrite.push((ctx: Ctx, route, result: any) => {
-      const isTask = (route.method === 'POST' && route.pattern === '/api/tasks') || (route.method === 'PATCH' && route.pattern === '/api/tasks/:id');
+      const isTask =
+        (route.method === 'POST' && (route.pattern === '/api/tasks' || route.pattern === '/api/pm/tasks')) ||
+        (route.method === 'PATCH' && (route.pattern === '/api/tasks/:id' || route.pattern === '/api/pm/tasks/:id'));
       if (isTask && result && typeof result === 'object' && result.id) taskAssigned(ctx.locationId || result.location_id, result, ctx.user?.id);
     });
 
@@ -298,11 +418,11 @@ export const pushModule: Module = {
             locationId: loc.id,
             userIds: [userId],
             kind: 'tasks',
-            title: list.length === 1 ? `Heute fällig: ${list[0].title}` : `${list.length} Aufgaben heute fällig${projectSuffix(loc.id)}`,
+            title: list.length === 1 ? `Hoje a vencer: ${list[0].title}` : `${list.length} tarefas vencem hoje${projectSuffix(loc.id)}`,
             body: list.length === 1 ? (list[0].description || app.location(loc.id)?.name || '') : list.map((t) => t.title).join(' · '),
-            url: '/app/tasks',
+            url: '/app/pm/my',
             tag: `due-${loc.id}-${today}`,
-          }).catch((e) => console.error('[push] fällig', (e as Error).message));
+          }).catch((e) => console.error('[push] vencendo hoje', (e as Error).message));
         }
       }
       db.run('DELETE FROM push_task_seen WHERE at < ?', new Date(at.getTime() - 14 * 864e5).toISOString());

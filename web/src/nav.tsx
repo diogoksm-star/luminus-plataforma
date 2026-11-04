@@ -161,6 +161,62 @@ function useListKeys(count: number, onPick: (i: number) => void, onEsc: () => vo
 
 const matches = (q: string, ...s: string[]) => !q || s.some((x) => x.toLowerCase().includes(q.toLowerCase()));
 
+
+/** Topbar on mobile: fast 1-tap switcher between subaccounts */
+export function MobileSubaccountPicker() {
+  const session = useSession();
+  const open = useOpenProject();
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const curLoc = session.locations.find((l) => l.id === session.locationId);
+  const curName = curLoc?.name ?? 'luminus';
+
+  useEffect(() => {
+    if (!show) return;
+    const off = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setShow(false);
+    document.addEventListener('mousedown', off);
+    return () => document.removeEventListener('mousedown', off);
+  }, [show]);
+
+  if (!session.locations || session.locations.length <= 1) return null;
+
+  return (
+    <div className="mobile-sub-picker" ref={ref}>
+      <button
+        type="button"
+        className="mobile-sub-btn"
+        onClick={() => setShow(!show)}
+        aria-expanded={show}
+        aria-label="Alternar subconta"
+      >
+        <span className="mobile-sub-dot" />
+        <span className="mobile-sub-title">{curName}</span>
+        <ChevronsUpDown size={13} className="ico" />
+      </button>
+      {show && (
+        <div className="mobile-sub-pop">
+          <div className="mobile-sub-pop-title">Subcontas da Agência</div>
+          {session.locations.map((loc) => (
+            <button
+              key={loc.id}
+              type="button"
+              className={`mobile-sub-pop-item${loc.id === session.locationId ? ' active' : ''}`}
+              onClick={() => {
+                setShow(false);
+                open(loc.id);
+              }}
+            >
+              <span className="mobile-sub-pop-name">{loc.name}</span>
+              {loc.id === session.locationId && <span className="mobile-sub-pop-check">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Sidebar: current project, click to search and switch. */
 export function ProjectSwitcher() {
   const t = useT('shell');
