@@ -52,6 +52,7 @@ export function SocialExtras({ tab, channels }: { tab: string; channels: any[] }
 
 function SocialApprovals({ channels }: { channels: any[] }) {
   const list = useLoad(() => api.get<any[]>('/api/social-approvals'), []);
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'changes'>('all');
   const [form, setForm] = useState<null | {
     title: string;
     posts: PostItemForm[];
@@ -194,14 +195,39 @@ function SocialApprovals({ channels }: { channels: any[] }) {
     }
   };
 
+  const items = list.data ?? [];
+  const total = items.length;
+  const pendingCount = items.filter((x) => x.status === 'pending').length;
+  const approvedCount = items.filter((x) => x.status === 'approved' || x.status === 'scheduled').length;
+  const changesCount = items.filter((x) => x.status === 'changes').length;
+
+  const filtered = items.filter((x) => {
+    if (filter === 'pending') return x.status === 'pending';
+    if (filter === 'approved') return x.status === 'approved' || x.status === 'scheduled';
+    if (filter === 'changes') return x.status === 'changes';
+    return true;
+  });
+
   return (
-    <div className="card" data-tour="social-approvals">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-        <div>
-          <h2 style={{ margin: '0 0 4px', color: 'var(--text)' }}>Central de Aprovação de Roteiros & Criativos</h2>
-          <p className="muted small" style={{ margin: 0 }}>
-            Envie roteiros (para gravação) ou copies com vídeo e arte para validação do cliente via link seguro sem login.
-          </p>
+    <div data-tour="social-approvals" style={{ marginTop: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {[
+            { id: 'all', label: `Todos (${total})` },
+            { id: 'pending', label: `Aguardando (${pendingCount})` },
+            { id: 'approved', label: `Aprovados (${approvedCount})` },
+            { id: 'changes', label: `Com Ajustes (${changesCount})` },
+          ].map((tabItem) => (
+            <button
+              key={tabItem.id}
+              type="button"
+              className={`btn small ${filter === tabItem.id ? '' : 'secondary'}`}
+              style={filter === tabItem.id ? { background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 } : {}}
+              onClick={() => setFilter(tabItem.id as any)}
+            >
+              {tabItem.label}
+            </button>
+          ))}
         </div>
         <button
           className="btn small"
@@ -220,7 +246,7 @@ function SocialApprovals({ channels }: { channels: any[] }) {
       </div>
 
       {link && (
-        <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: 12, padding: '16px 20px', marginTop: 16 }}>
+        <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: 12, padding: '16px 20px', marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
             <strong style={{ color: '#10b981', fontSize: 15 }}>✓ Link de Aprovação do Cliente Criado!</strong>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -235,7 +261,7 @@ function SocialApprovals({ channels }: { channels: any[] }) {
               <button
                 className="btn small secondary"
                 onClick={() => {
-                  const msg = `Olá! Preparei os novos roteiros para sua validação. Você pode conferir e aprovar direto por este link (sem precisar de senha):\n\n${link}`;
+                  const msg = `Olá! Preparei os novos roteiros para sua validação. Você pode conferir e aprovar direto por este link:\n\n${link}`;
                   navigator.clipboard?.writeText(msg).then(() => toast('Mensagem copiada para o WhatsApp!'));
                 }}
               >
@@ -250,75 +276,159 @@ function SocialApprovals({ channels }: { channels: any[] }) {
         </div>
       )}
 
-      <div style={{ marginTop: 20 }}>
+      <div>
         {!list.data ? (
           <Spinner />
-        ) : !list.data.length ? (
-          <Empty>Nenhum roteiro ou material enviado para aprovação ainda.</Empty>
+        ) : !items.length ? (
+          <Empty action={
+            <button
+              className="btn small"
+              style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
+              onClick={() => {
+                setShowBulk(false);
+                setForm({
+                  title: '',
+                  posts: [{ title: '', item_type: 'script', content: '', video_url: '', upload_ids: [], uploads: [], date: '' }],
+                  integration_ids: [],
+                });
+              }}
+            >
+              + Enviar Roteiros Agora
+            </button>
+          }>
+            Nenhum roteiro ou material enviado para aprovação ainda.
+          </Empty>
+        ) : !filtered.length ? (
+          <Empty>Nenhum item nesta situação no momento.</Empty>
         ) : (
-          <table className="t">
-            <thead>
-              <tr>
-                <th>Roteiro / Material</th>
-                <th>Lote / Cliente</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.map((a) => {
-                const badgeText = a.video_url ? '🎬 Vídeo' : a.upload_ids?.length ? '🖼️ Arte' : '📝 Roteiro';
-                return (
-                  <tr key={a.id}>
-                    <td style={{ maxWidth: 460 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: 'rgba(201, 162, 39, 0.15)', border: '1px solid rgba(201, 162, 39, 0.3)', borderRadius: 99, color: 'var(--brand, #C9A227)' }}>
-                          {badgeText}
-                        </span>
-                        <strong style={{ color: 'var(--text)' }}>{a.title || 'Roteiro sem título'}</strong>
+          <div style={{ display: 'grid', gap: 14 }}>
+            {filtered.map((a, idx) => {
+              const isVideo = a.item_type === 'video' || Boolean(a.video_url);
+              const isImage = a.item_type === 'image' || (Array.isArray(a.upload_ids) && a.upload_ids.length > 0);
+              const typeBadge = isVideo
+                ? { label: '🎬 Vídeo + Copy', bg: 'rgba(139, 92, 246, 0.15)', color: '#a78bfa', border: 'rgba(139, 92, 246, 0.3)' }
+                : isImage
+                ? { label: '🖼️ Arte / Carrossel', bg: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: 'rgba(56, 189, 248, 0.3)' }
+                : { label: '📝 Roteiro para Gravação', bg: 'rgba(201, 162, 39, 0.15)', color: '#C9A227', border: 'rgba(201, 162, 39, 0.3)' };
+
+              const cleanTitle = (a.title || `Material #${idx + 1}`)
+                .replace(/^#+\s*/, '')
+                .replace(/^[🎬🎙️📑📄]\s*/, '')
+                .trim();
+
+              const cleanSnippet = String(a.content || '')
+                .replace(/^##\s+.*?ROTEIRO\s+\d+.*?(?:\r?\n)+/i, '')
+                .replace(/^#+\s*/gm, '')
+                .replace(/[*_`]/g, '')
+                .trim();
+
+              const clientUrl = a.review_url || link || '';
+
+              return (
+                <div
+                  key={a.id}
+                  style={{
+                    background: 'var(--panel-alt, rgba(255, 255, 255, 0.03))',
+                    border: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
+                    borderRadius: 14,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 12,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: 'var(--brand, #C9A227)', color: '#000', borderRadius: 99 }}>
+                        #{idx + 1}
+                      </span>
+                      <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 9px', background: typeBadge.bg, color: typeBadge.color, border: `1px solid ${typeBadge.border}`, borderRadius: 99 }}>
+                        {typeBadge.label}
+                      </span>
+                      <strong style={{ fontSize: 15, color: 'var(--text)' }}>{cleanTitle}</strong>
+                    </div>
+                    <Badge tone={STATUS_TONE[a.status] ?? 'gray'}>
+                      {STATUS_LABEL[a.status] ?? a.status}
+                    </Badge>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+                    <div style={{ flex: 1, minWidth: 260 }}>
+                      <div style={{ fontSize: 12, color: 'var(--brand, #C9A227)', fontWeight: 600, marginBottom: 4 }}>
+                        📁 {a.link_title || 'Lote Oficial de Conteúdos'}
+                        {a.publish_at && <span style={{ color: 'var(--muted)', marginLeft: 8 }}>· Previsto: {dt(a.publish_at)}</span>}
                       </div>
-                      <div style={{ whiteSpace: 'pre-wrap', color: 'var(--muted)', fontSize: 13, lineHeight: 1.5, maxHeight: 68, overflow: 'hidden' }}>
-                        {String(a.content).slice(0, 180)}...
+                      <div style={{ color: 'var(--muted)', fontSize: 13.5, lineHeight: 1.6, maxHeight: 60, overflow: 'hidden' }}>
+                        {cleanSnippet.slice(0, 240)}...
                       </div>
-                      {a.note && (
-                        <div style={{ marginTop: 6, fontSize: 13, color: '#fbbf24', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.25)', padding: '6px 10px', borderRadius: 6 }}>
-                          💬 <strong>Feedback do cliente:</strong> "{a.note}"
-                        </div>
-                      )}
-                      {a.error && a.status === 'approved' && <div className="small muted" style={{ marginTop: 4 }}>{a.error}</div>}
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)' }}>{a.link_title || 'Lote de aprovação'}</div>
-                      <div className="muted small">
-                        {a.publish_at ? `Previsto: ${dt(a.publish_at)}` : 'Data aberta'}
-                      </div>
-                    </td>
-                    <td>
-                      <Badge tone={STATUS_TONE[a.status] ?? 'gray'}>
-                        {STATUS_LABEL[a.status] ?? a.status_label ?? a.status}
-                      </Badge>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div className="actions" style={{ justifyContent: 'flex-end', gap: 6 }}>
-                        {a.status === 'approved' && a.integration_ids?.length > 0 && (
-                          <button className="btn small" onClick={async () => (await act(() => api.post(`/api/social-approvals/${a.id}/schedule`))) && list.reload()}>
-                            Agendar
+                    </div>
+                  </div>
+
+                  {a.note && (
+                    <div style={{ background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.3)', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#fbbf24' }}>
+                      💬 <strong>Feedback do Cliente:</strong> "{a.note}"
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderTop: '1px solid var(--line, rgba(255,255,255,0.06))', paddingTop: 12 }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {clientUrl ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn small secondary"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(clientUrl).then(() => toast('Link copiado!'));
+                            }}
+                          >
+                            🔗 Copiar Link do Cliente
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            className="btn small secondary"
+                            onClick={() => {
+                              const msg = `Olá! Preparei os novos roteiros para sua validação. Você pode conferir e aprovar direto por este link:\n\n${clientUrl}`;
+                              navigator.clipboard?.writeText(msg).then(() => toast('Mensagem copiada para o WhatsApp!'));
+                            }}
+                          >
+                            💬 Copiar p/ WhatsApp
+                          </button>
+                          <a
+                            href={clientUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn small secondary"
+                            style={{ textDecoration: 'none' }}
+                          >
+                            ↗ Visualizar como Cliente
+                          </a>
+                        </>
+                      ) : null}
+                      {a.status === 'approved' && a.integration_ids?.length > 0 && (
                         <button
-                          className="btn small secondary"
-                          title="Excluir aprovação"
-                          onClick={async () => confirmAsk('Excluir este roteiro da aprovação?') && (await act(() => api.del(`/api/social-approvals/${a.id}`))) && list.reload()}
+                          type="button"
+                          className="btn small"
+                          style={{ background: '#10b981', color: '#fff' }}
+                          onClick={async () => (await act(() => api.post(`/api/social-approvals/${a.id}/schedule`))) && list.reload()}
                         >
-                          Excluir
+                          Agendar Publicação
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn small secondary"
+                      style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)' }}
+                      onClick={async () => confirmAsk('Excluir este roteiro da aprovação?') && (await act(() => api.del(`/api/social-approvals/${a.id}`))) && list.reload()}
+                    >
+                      ✕ Excluir
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 

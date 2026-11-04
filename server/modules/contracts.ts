@@ -302,7 +302,7 @@ export const contractsModule: Module = {
       ).changes;
       if (!done) throw new HttpError(409, 'Dieser Vertrag ist schon abgeschlossen');
       if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signed', `Vertrag „${c.title}“ unterschrieben`);
-      void notifyTeam(app, c.location_id, `Vertrag unterschrieben: ${c.title}`, `${name} hat „${c.title}“ unterschrieben.\n\n${publicUrl(app, c)}`);
+      void notifyTeam(app, c.location_id, `Contrato assinado: ${c.title}`, `${name} assinou o contrato "${c.title}".\n\n${publicUrl(app, c)}`);
       if (contact?.email)
         void sendToContact(app, c.location_id, {
           contactId: contact.id,

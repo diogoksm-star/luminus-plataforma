@@ -238,7 +238,7 @@ export const quizAssignmentsModule: Module = {
       const course = getCourse(app, a.location_id, a.course_id);
       logActivity(app, a.location_id, contactId, 'assignment.submitted', `Aufgabe „${a.title}“ abgegeben (${course?.title ?? ''}, Abgabe ${row.attempt_no})`);
       app.events.emit(a.location_id, 'assignment.submitted', { contactId, assignmentId: a.id, courseId: a.course_id, assignment: { id: a.id, title: a.title }, course: { id: a.course_id, title: course?.title ?? '' }, attempt: row.attempt_no, submissionId: row.id });
-      void Promise.resolve(app.services.pushNotify?.({ locationId: a.location_id, kind: 'courses', title: 'Aufgabe wartet auf Prüfung', body: a.title, url: '/app/quizzes/reviews', tag: `assignment-${row.id}` })).catch(() => undefined);
+      void Promise.resolve(app.services.pushNotify?.({ locationId: a.location_id, kind: 'courses', title: 'Atividade aguardando correção', body: a.title, url: '/app/quizzes/reviews', tag: `assignment-${row.id}` })).catch(() => undefined);
       return row as SubmissionRow;
     }
 

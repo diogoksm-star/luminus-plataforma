@@ -204,7 +204,7 @@ export function beginBooking(app: App, cal: CalendarRow, input: BookInput) {
       });
     }
     if (cal.settings.notify_team) {
-      void notifyTeam(app, cal.location_id, `Neuer Termin: ${appt.title}`, `${appt.title}\n${vars.appointment.start_text}\nE-Mail: ${contact.email}\nTelefon: ${contact.phone}\nNotizen: ${appt.notes}`);
+      void notifyTeam(app, cal.location_id, `Novo agendamento: ${appt.title}`, `${appt.title}\n${vars.appointment.start_text}\nE-Mail: ${contact.email}\nTelefon: ${contact.phone}\nNotizen: ${appt.notes}`);
     }
     // meta: attribution passed through from the booking page (e.g. the A/B test visitor `ab`).
     app.events.emit(cal.location_id, 'appointment.booked', { contactId: contact.id, appointment: { ...row, ...(app.services.teamcalPayload?.(row) ?? {}) }, calendarId: cal.id, meta: input.meta ?? {} });
@@ -594,7 +594,7 @@ export const calendarsModule: Module = {
         db.run(`UPDATE appointments SET status = 'cancelled' WHERE id = ?`, a.id);
         if (a.contact_id) logActivity(app, a.location_id, a.contact_id, 'appointment.status_changed', 'Termin vom Kontakt abgesagt');
         app.events.emit(a.location_id, 'appointment.status_changed', { contactId: a.contact_id, appointment: { ...a, status: 'cancelled' }, status: 'cancelled', calendarId: a.calendar_id });
-        void notifyTeam(app, a.location_id, `Termin abgesagt: ${a.title}`, `${a.title} wurde vom Kontakt abgesagt.`);
+        void notifyTeam(app, a.location_id, `Agendamento cancelado: ${a.title}`, `${a.title} foi cancelado pelo contato.`);
       }
       return { ok: true };
     });

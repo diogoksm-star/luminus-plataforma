@@ -506,7 +506,7 @@ export function submitWeek(app: App, locationId: string, userId: string, anyDay:
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, submitted_at, note) VALUES (?, ?, ?, 'submitted', ?, '') ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = 'submitted', submitted_at = excluded.submitted_at, decided_by = NULL, decided_at = NULL, note = ''`, locationId, userId, week, now());
   });
   const who = team(app, locationId).find((p) => p.id === userId)?.name ?? actor.name;
-  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Zeiten zur Freigabe: ${who}`, body: `Woche ab ${week.split('-').reverse().join('.')}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
+  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Horas para aprovação: ${who}`, body: `Semana de ${week.split('-').reverse().join('/')}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.submitted', { userId, week });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -532,7 +532,7 @@ export function decideWeek(app: App, locationId: string, userId: string, anyDay:
     if (inWeek.length) app.db.run(`UPDATE pm_time_entries SET approval = ?, updated_at = ? WHERE id IN (${inWeek.map(() => '?').join(',')})`, next === 'open' ? 'open' : next, now(), ...inWeek.map((e) => e.id));
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, decided_by, decided_at, note) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = excluded.status, decided_by = excluded.decided_by, decided_at = excluded.decided_at, note = excluded.note`, locationId, userId, week, next, actor.id, now(), str(note, 'Hinweis', { max: 500 }));
   });
-  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Deine Zeiten wurden freigegeben' : 'Deine Zeiten wurden abgelehnt', body: `Woche ab ${week.split('-').reverse().join('.')}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
+  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Suas horas foram aprovadas' : 'Suas horas foram recusadas', body: `Semana de ${week.split('-').reverse().join('/')}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.decided', { userId, week, status: next });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -819,7 +819,7 @@ export function autoStopTimers(app: App, at = new Date()): number {
     const done = closeEntry(app, r, end, { auto_stopped: 1 });
     n++;
     if (done) app.services.audit?.({ action: 'pm.time.auto_stop', actor: 'System', locationId: r.location_id, entityId: r.id, summary: `Timer nach ${Math.round(limit / 3600)} Stunden gestoppt`, userId: r.user_id });
-    if (done) notifyUser(app, { locationId: r.location_id, userId: r.user_id, kind: 'timer', title: 'Dein Timer wurde automatisch gestoppt', body: `${r.task_title || 'Zeiterfassung'} lief länger als ${Math.round(limit / 3600)} Stunden – bitte die Zeit prüfen.`, taskId: r.task_id, projectId: r.project_id, ref: `timer-auto:${r.id}` });
+    if (done) notifyUser(app, { locationId: r.location_id, userId: r.user_id, kind: 'timer', title: 'Seu timer foi pausado automaticamente', body: `${r.task_title || 'Rastreamento de tempo'} rodou por mais de ${Math.round(limit / 3600)} horas — por favor confira seus registros.`, taskId: r.task_id, projectId: r.project_id, ref: `timer-auto:${r.id}` });
   }
   return n;
 }

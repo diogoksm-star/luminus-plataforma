@@ -245,7 +245,7 @@ export function setAssignee(app: App, who: Who, conv: ConvRow, input: AssignInpu
     if (s.notifications.assign_push) pushToUsers(app, [userId], `${who.name} hat dir eine Konversation zugewiesen`, `${label}${next.last_message ? ` – ${next.last_message}` : ''}`, next, `inbox-assign-${next.id}`);
     if (s.notifications.assign_email) {
       const u = agents.find((a) => a.id === userId);
-      if (u?.email) track(app, notifyTeam(app, loc, `Konversation zugewiesen: ${label}`, `${who.name} hat dir die Konversation mit ${label} zugewiesen.\n\n${app.baseUrl()}${url(next)}`, u.email).catch(() => undefined));
+      if (u?.email) track(app, notifyTeam(app, loc, `Conversa atribuída: ${label}`, `${who.name} atribuiu a você a conversa com ${label}.\n\n${app.baseUrl()}${url(next)}`, u.email).catch(() => undefined));
     }
   }
   return next;
@@ -342,7 +342,7 @@ export function addNote(app: App, who: Who, conv: ConvRow, raw: unknown): { note
     if (s.notifications.mention_email) {
       for (const uid of m.ids) {
         const u = people.find((p) => p.id === uid);
-        if (u?.email) track(app, notifyTeam(app, conv.location_id, `Erwähnung in einer internen Notiz: ${label}`, `${who.name} hat dich in einer internen Notiz zur Konversation mit ${label} erwähnt:\n\n${plainNote(m.body)}\n\n${app.baseUrl()}${url(conv)}`, u.email).catch(() => undefined));
+        if (u?.email) track(app, notifyTeam(app, conv.location_id, `Menção em nota interna: ${label}`, `${who.name} mencionou você em uma nota interna na conversa com ${label}:\n\n${plainNote(m.body)}\n\n${app.baseUrl()}${url(conv)}`, u.email).catch(() => undefined));
       }
     }
   }

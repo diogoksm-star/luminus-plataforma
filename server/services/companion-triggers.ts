@@ -10,7 +10,7 @@
  */
 
 export type TriggerPriority = 'interrupt' | 'digest';
-export type Lang = 'de' | 'en';
+export type Lang = 'de' | 'en' | 'pt';
 
 export interface TriggerDef {
   id: string;

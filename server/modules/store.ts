@@ -399,7 +399,7 @@ export const storeModule: Module = {
         logActivity(app, loc, o.contact_id, 'store.order_paid', `Bestellung ${o.number} bezahlt (${money(o.total_cents, o.currency)}, ${via})`);
       }
       app.events.emit(loc, 'store.order_paid', { contactId: o.contact_id ?? undefined, orderId: o.id, invoiceId, provider: s.provider, productIds: [...new Set(o.items.map((l: any) => l.product_id))], order: event(paid) });
-      if (settings.notify_email) void notifyTeam(app, loc, `Neue Bestellung ${o.number}`, `${plain(o.name)} <${o.email}>\n\n${lineText(paid)}\n\n${app.baseUrl()}/app/shop`, settings.notify_email).catch(() => undefined);
+      if (settings.notify_email) void notifyTeam(app, loc, `Novo pedido ${o.number}`, `${plain(o.name)} <${o.email}>\n\n${lineText(paid)}\n\n${app.baseUrl()}/app/shop`, settings.notify_email).catch(() => undefined);
       if (invoiceError) void notifyTeam(app, loc, `Bestellung ${o.number}: Rechnung nicht festgeschrieben`, `Die Bestellung ${o.number} ist bezahlt, die Rechnung blieb ein Entwurf: ${invoiceError}`).catch(() => undefined);
       else void confirmationMail(paid).catch((e) => console.error('[store] confirmation', (e as Error).message));
     }

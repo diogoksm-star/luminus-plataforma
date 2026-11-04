@@ -14,7 +14,7 @@ import { callRoute } from './route-call.js';
  * its ui_context as data), only the label people see names it. Never writes anything.
  */
 
-export type Lang = 'de' | 'en';
+export type Lang = 'de' | 'en' | 'pt';
 
 export interface NextStep {
   key: string;
@@ -344,18 +344,19 @@ export function greetingName(user: { id?: string; name?: string | null } | null 
 
 /** The spoken mentor sentence by the rules: greeting, how many things need the person, the top ones, the first step. Pure. */
 export function rulesSay(hotspots: Hotspot[], next: NextStep[], o: { lang: Lang; hm: string; name?: string }): string {
-  const L = (de: string, en: string) => (o.lang === 'en' ? en : de);
+  const isPt = o.lang === 'pt' || o.lang !== 'en' && o.lang !== 'de';
+  const L = (de: string, en: string, pt?: string) => (isPt ? (pt ?? en) : o.lang === 'en' ? en : de);
   const h = Number(o.hm.slice(0, 2));
-  const hello = h < 11 ? L('Guten Morgen', 'Good morning') : h < 18 ? L('Hallo', 'Hello') : L('Guten Abend', 'Good evening');
+  const hello = isPt ? (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') : (h < 11 ? L('Guten Morgen', 'Good morning') : h < 18 ? L('Hallo', 'Hello') : L('Guten Abend', 'Good evening'));
   const who = o.name ? `, ${o.name}` : '';
-  if (!hotspots.length) return L(`${hello}${who}. Gerade brennt nichts – gute Zeit, um am Wachstum zu arbeiten.`, `${hello}${who}. Nothing is burning right now – a good time to work on growth.`);
+  if (!hotspots.length) return isPt ? `${hello}${who}. Tudo calmo por aqui — ótimo momento para avançar no planejamento estratégico.` : L(`${hello}${who}. Gerade brennt nichts – gute Zeit, um am Wachstum zu arbeiten.`, `${hello}${who}. Nothing is burning right now – a good time to work on growth.`);
   const n = hotspots.length;
   const top = hotspots
     .slice(0, 2)
     .map((x) => x.title)
-    .join(L(' und ', ' and '));
-  const first = next[0] ? L(` Mein Vorschlag: ${next[0].label}.`, ` My suggestion: ${next[0].label}.`) : '';
-  return L(`${hello}${who}. ${n} ${plural(n, 'Sache braucht', 'Sachen brauchen')} dich: ${top}.${first}`, `${hello}${who}. ${n} ${plural(n, 'thing needs', 'things need')} you: ${top}.${first}`);
+    .join(isPt ? ' e ' : L(' und ', ' and '));
+  const first = next[0] ? (isPt ? ` Sugestão de foco: ${next[0].label}.` : L(` Mein Vorschlag: ${next[0].label}.`, ` My suggestion: ${next[0].label}.`)) : '';
+  return isPt ? `${hello}${who}. ${n} ${n === 1 ? 'item requer' : 'itens requerem'} sua atenção: ${top}.${first}` : L(`${hello}${who}. ${n} ${plural(n, 'Sache braucht', 'Sachen brauchen')} dich: ${top}.${first}`, `${hello}${who}. ${n} ${plural(n, 'thing needs', 'things need')} you: ${top}.${first}`);
 }
 
 /** All signals for one viewer (each read with their rights; a refused or failing one adds nothing), ranked. */

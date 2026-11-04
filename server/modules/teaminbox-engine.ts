@@ -110,7 +110,7 @@ export const teamInboxEngineModule: Module = {
       }
       if (s.sla.notify_email) {
         const a = next.assignee_id ? agentsOf(app, next.location_id).find((x) => x.id === next.assignee_id) : undefined;
-        track(app, notifyTeam(app, next.location_id, `Antwort überfällig: ${brief(app, next).contact_name}`, `Die Antwort an ${brief(app, next).contact_name} ist überfällig.\n\n${app.baseUrl()}/app/conversations/${next.id}`, a?.email).catch(() => undefined));
+        track(app, notifyTeam(app, next.location_id, `Resposta atrasada: ${brief(app, next).contact_name}`, `A resposta para ${brief(app, next).contact_name} está atrasada.\n\n${app.baseUrl()}/app/conversations/${next.id}`, a?.email).catch(() => undefined));
       }
     }
 

@@ -505,7 +505,7 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
     logActivity(app, loc, q.contact_id, 'quote.problem', problem.slice(0, 200), { quote_id: q.id });
   }
   cur = getQuote(app, loc, q.id)!;
-  void notifyTeam(app, loc, `Angebot angenommen: ${q.number}`, `${name} hat „${q.title}“ angenommen und unterschrieben (${centsToMoney(totals.total_cents, q.currency)}).${problem ? `\n\nAchtung: ${problem}` : ''}\n\n${quoteUrl(app, q)}`);
+  void notifyTeam(app, loc, `Orçamento aprovado: ${q.number}`, `${name} aprovou e assinou "${q.title}" (${centsToMoney(totals.total_cents, q.currency)}).${problem ? `\n\nAchtung: ${problem}` : ''}\n\n${quoteUrl(app, q)}`);
   // A short confirmation with the signed copy; the invoice mail (if any) came separately.
   if (contact?.email && !result?.sent) {
     void sendToContact(app, loc, { contactId: contact.id, channel: 'email', subject: `Danke – Ihr Angebot ${q.number} ist angenommen`, body: `Hallo ${contact.first_name || ''},\n\nvielen Dank für Ihren Auftrag. Ihre unterschriebene Kopie finden Sie hier:\n${done.contract.url}\n\nViele Grüße\n${location.name}`, source: 'Angebot', ignoreDnd: true });

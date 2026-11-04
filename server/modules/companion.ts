@@ -121,7 +121,7 @@ export const companionModule: Module = {
       return ctx.user;
     };
     const tzOf = (loc: string, p?: CompanionPrefs) => p?.tz || app.location(loc)?.timezone || 'Europe/Berlin';
-    const langOf = (u: User, q?: string | null): Lang => (q === 'en' || q === 'de' ? q : (db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang === 'en' ? 'en' : 'de'));
+    const langOf = (u: User, q?: string | null): Lang => (q === 'pt' || q === 'en' || q === 'de' ? q : (db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang === 'en' ? 'en' : 'pt'));
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
 
     // --- preferences -----------------------------------------------------------------------------------------------------

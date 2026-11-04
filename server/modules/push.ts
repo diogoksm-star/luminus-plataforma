@@ -359,8 +359,8 @@ export const pushModule: Module = {
       return fire({
         locationId: e.locationId,
         kind: 'uptime',
-        title: down ? `⚠️ ${name} ist nicht erreichbar` : `✅ ${name} ist wieder online`,
-        body: `${e.data.website ?? ''} – Status ${e.data.status || 'keine Antwort'}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
+        title: down ? `⚠️ ${name} está fora do ar` : `✅ ${name} está online novamente`,
+        body: `${e.data.website ?? ''} – Status: ${e.data.status || 'sem resposta'}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
         url: '/app/project',
         tag: `uptime-${e.locationId}`,
         urgency: down ? 'high' : 'normal',

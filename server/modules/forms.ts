@@ -243,7 +243,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
     payUrl = found ? `${app.baseUrl()}/buy/${encodeURIComponent(key)}?fs=${encodeURIComponent(token)}${email}` : undefined;
   }
   if (s.notify_team !== false) {
-    void notifyTeam(app, form.location_id, `Neue Anfrage: ${form.name}`, Object.entries(answers).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('\n'), s.notify_email);
+    void notifyTeam(app, form.location_id, `Nova resposta no formulário: ${form.name}`, Object.entries(answers).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('\n'), s.notify_email);
   }
   app.events.emit(form.location_id, 'form.submitted', { contactId, formId: form.id, submission: sub, answers });
   if (scored) app.events.emit(form.location_id, 'form.scored', { contactId, formId: form.id, submissionId: subId, values: submissionMeta.score?.values ?? {}, ending: ending ? { title: ending.title, tag: ending.tag ?? '' } : null });

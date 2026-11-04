@@ -3,7 +3,6 @@ import { api, ago } from '../api';
 import { Icon } from '../icons';
 import { Link, act, navigate } from '../ui';
 import { Pop, fmtHMS, useTick } from './PmKit';
-import { useT } from '../i18n';
 import { can, useSession } from '../session';
 
 /** Topbar of the app: the running timer (wherever it was started) and the planner's notifications. */
@@ -39,7 +38,6 @@ function Clock({ since }: { since: string }) {
 }
 
 function TimerChip() {
-  const t = useT('shell');
   const [run, setRun] = useState<Running | null | undefined>();
   const load = () => api.get<{ running: Running | null }>('/api/pm/timer').then((r) => setRun(r.running), () => undefined);
   useEffect(() => {
@@ -56,13 +54,13 @@ function TimerChip() {
   }, []);
   if (!run)
     return (
-      <Link to="time" className="btn secondary small pm-chip-idle" tour="pm-timer-chip" label={t('Zeiterfassung')}>
-        <Icon name="schedule" size={14} /> <span>{t('Zeit')}</span>
+      <Link to="time" className="btn secondary small pm-chip-idle" tour="pm-timer-chip" label="Rastreamento de tempo">
+        <Icon name="schedule" size={14} /> <span>Tempo</span>
       </Link>
     );
-  const title = run.task_title || run.project_name || t('Zeiterfassung');
+  const title = run.task_title || run.project_name || 'Rastreamento de tempo';
   return (
-    <span className="pm-chip" data-tour="pm-timer-chip" role="status" aria-label={t('Timer läuft: {title}', { title })}>
+    <span className="pm-chip" data-tour="pm-timer-chip" role="status" aria-label={`Timer ativo: ${title}`}>
       <i className="pm-chip-dot" aria-hidden="true" />
       <Link to={run.task_id && !run.other_location ? `pm/task/${run.task_id}` : 'time'} className="pm-chip-link">
         <Clock since={run.started_at} />
@@ -74,8 +72,8 @@ function TimerChip() {
       <button
         type="button"
         className="pm-chip-stop"
-        aria-label={t('Timer stoppen')}
-        title={t('Timer stoppen')}
+        aria-label="Parar timer"
+        title="Parar timer"
         onClick={async () => {
           if (await act(() => api.post('/api/pm/timer/stop', {}))) (setRun(null), window.dispatchEvent(new Event('pm:timer')));
         }}
@@ -87,7 +85,6 @@ function TimerChip() {
 }
 
 function Bell() {
-  const t = useT('shell');
   const session = useSession();
   const [data, setData] = useState<{ unread: number; items: Note[] }>({ unread: 0, items: [] });
   const load = () => api.get<{ unread: number; items: Note[] }>('/api/push/notifications').then(setData, () => undefined);
@@ -103,7 +100,7 @@ function Bell() {
   }, [session.locationId]);
   return (
     <Pop
-      label={data.unread ? t.plural(data.unread, { one: '{n} ungelesene Benachrichtigung', other: '{n} ungelesene Benachrichtigungen' }) : t('Benachrichtigungen')}
+      label={data.unread ? `${data.unread} ${data.unread === 1 ? 'notificação não lida' : 'notificações não lidas'}` : 'Notificações'}
       width={340}
       className="pm-bell"
       button={
@@ -116,7 +113,7 @@ function Bell() {
       {(close) => (
         <div className="pm-notes" data-tour="pm-notifications">
           <div className="pm-notes-head">
-            <strong>{t('Benachrichtigungen')}</strong>
+            <strong>Notificações</strong>
             {data.unread > 0 && (
               <button
                 type="button"
@@ -126,7 +123,7 @@ function Bell() {
                   window.dispatchEvent(new Event('pghl:badge'));
                 }}
               >
-                {t('Alle gelesen')}
+                Marcar todas como lidas
               </button>
             )}
           </div>
@@ -159,7 +156,7 @@ function Bell() {
             {n.whatsapp_url && <a className="btn secondary small pm-note-whatsapp" href={n.whatsapp_url} target="_blank" rel="noreferrer">Abrir WhatsApp</a>}
             </div>
           ))}
-          {!data.items.length && <p className="muted small" style={{ padding: 12 }}>{t('Nichts Neues. Hier erscheinen Erwähnungen, Zuweisungen und Fristen.')}</p>}
+          {!data.items.length && <p className="muted small" style={{ padding: 12 }}>Nenhuma nova notificação por aqui. Menções, atribuições e prazos aparecerão neste painel.</p>}
           <button type="button" className="btn secondary small" onClick={() => { close(); navigate('notifications'); }}>Configurar notificações no celular</button>
         </div>
       )}

@@ -8,7 +8,7 @@ import { pickNativeVoice } from '../companion/voice-plan';
  * no microphone, no voices, blocked autoplay: nothing happens and nothing throws.
  */
 
-type Lang = 'de' | 'en';
+type Lang = 'de' | 'en' | 'pt';
 
 const synth = (): SpeechSynthesis | null => (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : null);
 
@@ -37,7 +37,7 @@ function browserSpeak(text: string, lang: Lang, name?: string, preferNative = fa
   return new Promise((resolve) => {
     try {
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang === 'en' ? 'en-US' : 'de-DE';
+      u.lang = lang === 'pt' ? 'pt-BR' : lang === 'en' ? 'en-US' : 'de-DE';
       const voices = s.getVoices();
       const native = !name && preferNative ? pickNativeVoice(voices, lang) : null;
       const voice = (name && voices.find((v) => v.name === name)) || native || voices.find((v) => v.lang.toLowerCase().startsWith(lang));

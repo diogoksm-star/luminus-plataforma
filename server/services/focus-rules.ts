@@ -4,7 +4,7 @@
  * viewer's own rights – the rules only pick widgets and their settings, exactly like the model would.
  */
 
-export type Lang = 'de' | 'en';
+export type Lang = 'de' | 'en' | 'pt';
 export type Intent = 'deals' | 'revenue' | 'overdue' | 'tasks' | 'appointments' | 'contacts' | 'inbox' | 'tickets' | 'overview';
 export interface PlannedTile {
   type: string;

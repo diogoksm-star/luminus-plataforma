@@ -269,7 +269,7 @@ export function requestApproval(app: App, loc: string, q: QuoteRow, comment: str
     app.db.insert('quote_approvals', row);
   });
   const who = actor?.name ?? 'API-Schlüssel';
-  for (const u of approvers) notifyMember(app, { locationId: loc, userId: u, kind: 'approval', title: `Genehmigung angefragt: Angebot ${label(q)}`, body: `${who}: ${reasons.join(', ')}${row.request_comment ? ` – „${row.request_comment}“` : ''}`, link: quoteLink(q), ref: `quote-approval:${row.id}`, area: 'opportunities', push: 'tasks' });
+  for (const u of approvers) notifyMember(app, { locationId: loc, userId: u, kind: 'approval', title: `Aprovação solicitada: Proposta ${label(q)}`, body: `${who}: ${reasons.join(', ')}${row.request_comment ? ` – „${row.request_comment}“` : ''}`, link: quoteLink(q), ref: `quote-approval:${row.id}`, area: 'opportunities', push: 'tasks' });
   app.services.audit?.({ action: 'quote.approval.requested', actor: who, userId: actor?.id ?? null, locationId: loc, entityId: q.id, summary: `Genehmigung für Angebot ${label(q)} angefragt: ${reasons.join(', ')}` });
   app.events.emit(loc, 'quote.approval_requested', { contactId: q.contact_id, quote: { id: q.id, title: q.title, deal_id: q.deal_id }, approval: { id: row.id, reasons } });
   return row;

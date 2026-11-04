@@ -13,7 +13,7 @@ import type { DraftType } from './companion-initiative.js';
  * which names the record as the agent's selected record instead.
  */
 
-export type Lang = 'de' | 'en';
+export type Lang = 'de' | 'en' | 'pt';
 export type GrowthKind = 'daily' | 'weekly';
 export type ItemKind = 'opportunity' | 'risk' | 'growth';
 export type Area = 'pipeline' | 'leads' | 'customers' | 'marketing' | 'operations' | 'cash';
@@ -179,7 +179,7 @@ const clip = (s: unknown, n: number) => {
   return v.length > n ? `${v.slice(0, n - 1)}…` : v;
 };
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-export const euro = (v: number, lang: Lang) => new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(v || 0));
+export const euro = (v: number, lang: Lang) => new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'de-DE', { style: 'currency', currency: lang === 'pt' ? 'BRL' : 'EUR', maximumFractionDigits: 0 }).format(Math.round(v || 0));
 /** Rounded for signatures: 1 240 € and 1 260 € are "the same numbers", 2 000 € is not. */
 const bucket = (v: number) => (v < 100 ? Math.round(v / 10) : Math.round(Math.log(v) * 8));
 
@@ -678,33 +678,48 @@ const OPENERS = {
   daily: {
     de: ['Dein Wachstums-Briefing:', 'Kurzer Blick aufs Geschäft:', 'Wo heute Geld liegt:', 'Zahlen-Check für heute:', 'Das bewegt heute deinen Umsatz:', 'Guten Start – hier zählt es heute:'],
     en: ['Your growth briefing:', 'A quick look at the business:', 'Where the money is today:', 'Today’s numbers check:', 'What moves your revenue today:', 'Good start – here is what counts today:'],
+    pt: ['Seu briefing de crescimento:', 'Visão rápida do negócio:', 'Onde o dinheiro está hoje:', 'Checagem dos números de hoje:', 'O que movimenta seu faturamento hoje:', 'Bom início — veja o foco de hoje:'],
   },
   weekly: {
     de: ['Deine Wochenbilanz:', 'Die Woche in Zahlen:', 'Rückblick auf die letzte Woche:', 'So lief die Woche:'],
     en: ['Your weekly review:', 'The week in numbers:', 'Looking back at last week:', 'How the week went:'],
+    pt: ['Seu balanço semanal:', 'A semana em números:', 'Retrospectiva da última semana:', 'Como foi a semana:'],
   },
 };
 const OPP = {
   de: ['Größte Chance: {t} – rund {e}.', 'Am meisten bringt gerade: {t} ({e}).', 'Chance Nummer eins: {t}, etwa {e}.', 'Hier liegt Umsatz: {t} – {e}.'],
   en: ['Biggest opportunity: {t} – about {e}.', 'Worth the most right now: {t} ({e}).', 'Opportunity number one: {t}, around {e}.', 'Revenue waiting: {t} – {e}.'],
+  pt: ['Maior oportunidade: {t} — cerca de {e}.', 'O que mais traz retorno agora: {t} ({e}).', 'Oportunidade número um: {t}, por volta de {e}.', 'Faturamento à vista: {t} — {e}.'],
 };
-const OPP_NOEUR = { de: ['Chance: {t}.', 'Gute Gelegenheit: {t}.'], en: ['Opportunity: {t}.', 'Good chance: {t}.'] };
+const OPP_NOEUR = {
+  de: ['Chance: {t}.', 'Gute Gelegenheit: {t}.'],
+  en: ['Opportunity: {t}.', 'Good chance: {t}.'],
+  pt: ['Oportunidade: {t}.', 'Boa oportunidade: {t}.'],
+};
 const RISK = {
   de: ['Größtes Risiko: {t}.', 'Achtung: {t}.', 'Das bremst gerade: {t}.', 'Im Blick behalten: {t}.'],
   en: ['Biggest risk: {t}.', 'Watch out: {t}.', 'Holding you back: {t}.', 'Keep an eye on: {t}.'],
+  pt: ['Maior risco: {t}.', 'Atenção: {t}.', 'O que está travando agora: {t}.', 'Fique de olho em: {t}.'],
 };
 const IDEA = {
   de: ['Meine Wachstumsidee: {t}.', 'Idee für mehr Umsatz: {t}.', 'Was ich vorbereiten würde: {t}.', 'Wachstumshebel: {t}.'],
   en: ['My growth idea: {t}.', 'Idea for more revenue: {t}.', 'What I would prepare: {t}.', 'Growth lever: {t}.'],
+  pt: ['Minha ideia de crescimento: {t}.', 'Ideia para faturamento: {t}.', 'O que eu prepararia agora: {t}.', 'Alavanca de crescimento: {t}.'],
 };
-const UPDATE = { de: ['Update – ', 'Inzwischen: ', 'Neu bewertet: '], en: ['Update – ', 'Meanwhile: ', 'Re-assessed: '] };
+const UPDATE = {
+  de: ['Update – ', 'Inzwischen: ', 'Neu bewertet: '],
+  en: ['Update – ', 'Meanwhile: ', 'Re-assessed: '],
+  pt: ['Atualização — ', 'Entrementes: ', 'Reavaliado: '],
+};
 const CLOSE = {
   de: ['Soll ich das vorbereiten?', 'Soll ich die Entwürfe fertig machen?', 'Ich kann sofort loslegen – womit fange ich an?', 'Sag Bescheid, dann bereite ich es vor.'],
   en: ['Shall I prepare it?', 'Shall I finish the drafts?', 'I can start right away – where do I begin?', 'Say the word and I will prepare it.'],
+  pt: ['Quer que eu prepare isso?', 'Quer que eu finalize os rascunhos?', 'Posso começar agora mesmo — por onde começamos?', 'Só me dar o sinal que eu preparo.'],
 };
 const NOTHING = {
   de: ['Seit dem letzten Briefing gibt es nichts Neues in deinen Zahlen.', 'Keine neuen Chancen oder Risiken seit gestern – gute Zeit für Strategie.', 'Die Zahlen sind stabil, nichts Neues zu melden.'],
   en: ['Nothing new in your numbers since the last briefing.', 'No new opportunities or risks since yesterday – a good time for strategy.', 'The numbers are stable, nothing new to report.'],
+  pt: ['Desde o último briefing não há novidades críticas nos números.', 'Sem novos riscos ou oportunidades desde ontem — ótimo momento para planejar.', 'Os números estão estáveis, nada urgente a relatar.'],
 };
 
 const short = (it: GrowthItem) => it.title.replace(/ · .*$/, '');
@@ -827,6 +842,7 @@ export function bizdevPrompt(o: { name: string; goals: string; recent: string[];
 const RULE_OPEN = {
   de: ['Mein Sprachmodell antwortet gerade nicht – deshalb direkt aus deinen Zahlen:', 'Ich erreiche gerade kein KI-Modell, aber die Zahlen sprechen für sich:', 'Ohne KI-Modell, nur aus deinen Daten:', 'Das Modell ist gerade weg – hier die Lage aus den Zahlen:'],
   en: ['My language model is not answering right now – so straight from your numbers:', 'I cannot reach an AI model right now, but the numbers speak for themselves:', 'Without an AI model, just from your data:', 'The model is away for a moment – here is the picture from the numbers:'],
+  pt: ['Meu modelo de linguagem não está respondendo agora — por isso direto dos seus números:', 'Não consigo falar com o modelo de IA agora, mas os números falam por si:', 'Sem modelo de IA, apenas com base nos seus dados:', 'O modelo está temporariamente indisponível — aqui está o cenário direto dos números:'],
 };
 const AREA_WORDS: [Area, RegExp][] = [
   ['cash', /rechnung|zahlung|mahn|invoice|payment|cash|geld/i],

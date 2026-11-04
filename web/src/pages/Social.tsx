@@ -35,7 +35,6 @@ const localInput = (d: Date) => `${ymd(d)}T${String(d.getHours()).padStart(2, '0
 const time = (s: string) => new Date(s).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
 
 export function Social({ tab = 'calendar' }: { tab?: string }) {
-  const t = useT('social');
   const session = useSession();
   const info = useLoad(() => api.get<any>('/api/social'), []);
   const [month, setMonth] = useState(() => {
@@ -60,10 +59,19 @@ export function Social({ tab = 'calendar' }: { tab?: string }) {
   if (!info.data) return <Spinner />;
   const s = info.data;
   const admin = session.user.role === 'admin';
+  const socialTabs: [string, string][] = [
+    ['approvals', 'Central de Aprovações'],
+    ['calendar', 'Calendário de Posts'],
+    ['list', 'Lista de Conteúdos'],
+    ['stats', 'Métricas & Alcance'],
+    ['evergreen', 'Recorrentes (Evergreen)'],
+  ];
+
   if (tab === 'approvals') {
     return (
       <>
-        <PageHead title="Aprovações (Roteiros & Criativos)" sub="Validação de roteiros, copies, vídeos e artes com clientes sem login" />
+        <PageHead title="Central de Aprovações de Conteúdo" sub="Validação ágil de roteiros, copies, vídeos e artes com clientes via link seguro sem login" />
+        <Tabs tabs={socialTabs} value="approvals" onChange={(tab2) => navigate(tab2 === 'approvals' ? 'approvals' : `social/${tab2}`)} />
         <Suspense fallback={<Spinner />}>
           <SocialExtras tab="approvals" channels={s?.channels || []} />
         </Suspense>
@@ -73,30 +81,34 @@ export function Social({ tab = 'calendar' }: { tab?: string }) {
   if (!s.configured)
     return (
       <>
-        <PageHead title="Social Planner" />
-        <Empty action={admin ? <button className="btn" onClick={() => navigate('agency/integrations')}>{t('Jetzt verbinden')}</button> : undefined}>
-          {admin ? t('Verbinde zuerst deine Postiz-Instanz unter Agentur → Integrationen.') : t('Der Social Planner ist noch nicht eingerichtet – deine Agentur schaltet ihn frei.')} {admin && <SignupLink id="postiz" />}
+        <PageHead title="Social Planner & Publicações" />
+        <Tabs tabs={socialTabs} value={tab} onChange={(tab2) => navigate(tab2 === 'approvals' ? 'approvals' : `social/${tab2}`)} />
+        <Empty action={admin ? <button className="btn" onClick={() => navigate('agency/integrations')}>Conectar agora</button> : undefined}>
+          {admin ? 'Conecte primeiro sua instância do Postiz em Agência → Integrações para agendamento direto.' : 'O agendador social ainda não está configurado nesta subconta.'} {admin && <SignupLink id="postiz" />}
         </Empty>
       </>
     );
   const reload = () => (setRefresh((n) => n + 1), info.reload());
   return (
     <>
-      <PageHead title="Social Planner" sub={t('Posts für alle Kanäle planen – an einem Ort')}>
+      <PageHead title="Social Planner & Publicações" sub="Planejamento e publicação de conteúdos em múltiplos canais">
         <button className="btn secondary" data-tour="social-connect" onClick={() => setConnect(true)}>
-          {t('+ Kanal verbinden')}
+          + Conectar Canal
         </button>
         {s.postiz_url && (
           <a className="btn secondary" href={s.postiz_url} target="_blank" rel="noreferrer">
-            {t('Postiz öffnen')}
+            Abrir Postiz
           </a>
         )}
         <button className="btn" data-tour="social-new" disabled={!s.channels.length} onClick={() => setCompose({})}>
-          {t('+ Neuer Post')}
+          + Novo Post
         </button>
       </PageHead>
       {!s.channels.length ? (
-        <Empty action={<button className="btn" onClick={() => setConnect(true)}>{t('Kanal verbinden')}</button>}>{t('Noch keine Kanäle für diesen Sub-Account.')}</Empty>
+        <>
+          <Tabs tabs={socialTabs} value={tab} onChange={(tab2) => navigate(tab2 === 'approvals' ? 'approvals' : `social/${tab2}`)} />
+          <Empty action={<button className="btn" onClick={() => setConnect(true)}>Conectar Canal</button>}>Nenhum canal social conectado para esta subconta ainda.</Empty>
+        </>
       ) : (
         <>
           <div className="social-channels" data-tour="social-channels">
@@ -106,7 +118,7 @@ export function Social({ tab = 'calendar' }: { tab?: string }) {
               </span>
             ))}
           </div>
-          <Tabs tabs={[['calendar', t('Kalender')], ['list', t('Liste')], ['stats', t('Statistik')], ['approvals', t('Freigaben')], ['evergreen', t('Evergreen')]]} value={tab} onChange={(tab2) => navigate(`social/${tab2}`)} />
+          <Tabs tabs={socialTabs} value={tab} onChange={(tab2) => navigate(tab2 === 'approvals' ? 'approvals' : `social/${tab2}`)} />
           {tab === 'stats' ? (
             <SocialStats channels={s.channels} />
           ) : tab === 'approvals' || tab === 'evergreen' ? (

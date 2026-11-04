@@ -111,7 +111,7 @@ poll();setInterval(poll,4000);
       db.insert('messages', msg);
       db.run('UPDATE conversations SET last_message_at = ?, last_message = ?, unread = unread + 1 WHERE id = ?', msg.created_at, body.slice(0, 140), conversationId);
       logActivity(app, s.loc.id, visitor.contact_id, 'chat.received', 'Chat-Nachricht');
-      if (wasQuiet) void notifyTeam(app, s.loc.id, 'Neue Chat-Nachricht', `${body}\n\nAntworten: ${app.baseUrl()}/app/conversations`);
+      if (wasQuiet) void notifyTeam(app, s.loc.id, 'Nova mensagem no chat', `${body}\n\nResponder: ${app.baseUrl()}/app/conversations`);
       app.events.emit(s.loc.id, 'message.inbound', { contactId: visitor.contact_id, contact: db.get('SELECT * FROM contacts WHERE id = ?', visitor.contact_id), message: msg });
       return { ok: true, visitor: visitor.token };
     });

@@ -554,7 +554,7 @@ export const wikiModule: Module = {
       notify.delete(actor.id ?? '');
       const targets = [...notify].filter((uid) => team.some((t) => t.id === uid));
       if (targets.length && app.services.pushNotify) {
-        track(app, Promise.resolve(app.services.pushNotify({ userIds: targets, kind: 'wiki', title: `${actor.name} hat „${page.title}“ kommentiert`.slice(0, 120), body: markdownToText(body).slice(0, 200), url: `/app/wiki/${page.id}?comment=${row.id}`, tag: `wiki-c:${row.id}` })));
+        track(app, Promise.resolve(app.services.pushNotify({ userIds: targets, kind: 'wiki', title: `${actor.name} comentou em "${page.title}"`.slice(0, 120), body: markdownToText(body).slice(0, 200), url: `/app/wiki/${page.id}?comment=${row.id}`, tag: `wiki-c:${row.id}` })));
       }
       return { ...commentOut(row), notified: targets.length };
     });

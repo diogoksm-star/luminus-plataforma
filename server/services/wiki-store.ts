@@ -231,7 +231,7 @@ export function notifyMentions(app: App, ctx: Ctx, page: PageRow, space: SpaceRo
   }
   if (notify.length && app.services.pushNotify) {
     const text = markdownToText(extra?.body ?? page.body).replace(/\s+/g, ' ').slice(0, 200);
-    track(app, Promise.resolve(app.services.pushNotify({ userIds: notify, kind: 'wiki', title: `${actor.name} hat dich ${extra?.what ?? 'in'} „${page.title}“ erwähnt`.slice(0, 120), body: text, url: extra?.url ?? `/app/wiki/${page.id}`, tag: `wiki:${page.id}` })));
+    track(app, Promise.resolve(app.services.pushNotify({ userIds: notify, kind: 'wiki', title: `${actor.name} mencionou você em "${page.title}"`.slice(0, 120), body: text, url: extra?.url ?? `/app/wiki/${page.id}`, tag: `wiki:${page.id}` })));
   }
   return notify;
 }

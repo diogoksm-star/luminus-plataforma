@@ -127,7 +127,7 @@ export const officeCollabModule: Module = {
       notify.delete(actor.id ?? '');
       const targets = [...notify].filter((uid) => team.some((u) => u.id === uid));
       if (targets.length && app.services.pushNotify) {
-        track(app, Promise.resolve(app.services.pushNotify({ userIds: targets, kind: 'office', title: `${actor.name} hat „${f.name}“ kommentiert`.slice(0, 120), body: body.slice(0, 200), url: `/app/office/${f.id}?comment=${row.id}`, tag: `office-c:${row.id}` })));
+        track(app, Promise.resolve(app.services.pushNotify({ userIds: targets, kind: 'office', title: `${actor.name} comentou em "${f.name}"`.slice(0, 120), body: body.slice(0, 200), url: `/app/office/${f.id}?comment=${row.id}`, tag: `office-c:${row.id}` })));
       }
       return { ...commentOut(row), name: f.name, notified: targets.length };
     });

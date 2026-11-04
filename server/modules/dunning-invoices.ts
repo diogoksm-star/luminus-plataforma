@@ -305,7 +305,7 @@ export const dunningInvoicesModule: Module = {
           const r = await send(n, o.by ?? 'Automatik');
           sent.push({ id: r.id, number: c.invoice.number, label: r.label, status: r.status });
         } else {
-          void Promise.resolve(app.services.pushNotify?.({ locationId: loc, kind: 'payments', title: `${n.label} wartet auf Freigabe`, body: `Rechnung ${c.invoice.number}`, url: '/app/dunning', tag: `dunning-${n.id}` })).catch(() => undefined);
+          void Promise.resolve(app.services.pushNotify?.({ locationId: loc, kind: 'payments', title: `${n.label} aguarda aprovação`, body: `Fatura ${c.invoice.number}`, url: '/app/dunning', tag: `dunning-${n.id}` })).catch(() => undefined);
         }
       }
       return { mode: s.mode, created, sent, skipped: list.filter((c) => c.held).length };

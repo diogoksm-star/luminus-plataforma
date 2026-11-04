@@ -797,8 +797,8 @@ export function updateTask(app: App, locationId: string, taskId: string, b: any,
   if (completedNow) {
     app.events.emit(locationId, 'task.completed', base);
     if (!opts.noRecurrence) spawnNextOccurrence(app, locationId, cur.id, actor, depth, opts.automationChain);
-    notifyWatchers(app, out, actor, `${actor.name} hat „${out.title}“ erledigt`, `done:${out.id}`);
-  } else if (statusChanged) notifyWatchers(app, out, actor, `${actor.name} hat „${out.title}“ auf „${out.status?.name ?? ''}“ gesetzt`, `status:${out.id}:${out.status_id}`);
+    notifyWatchers(app, out, actor, `${actor.name} concluiu "${out.title}"`, `done:${out.id}`);
+  } else if (statusChanged) notifyWatchers(app, out, actor, `${actor.name} moveu "${out.title}" para "${out.status?.name ?? ''}"`, `status:${out.id}:${out.status_id}`);
   if (assigneeDelta?.added.length) {
     app.events.emit(locationId, 'task.assigned', { ...base, userIds: assigneeDelta.added });
     notifyAssigned(app, out, assigneeDelta.added, actor);

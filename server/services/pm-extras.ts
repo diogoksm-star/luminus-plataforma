@@ -35,13 +35,13 @@ function notifyComment(app: App, task: TaskOut, c: { id: string; body: string },
   const preview = c.body.replace(/\s+/g, ' ').slice(0, 160);
   for (const u of mentioned) {
     if (u === actor.id || (onlyNew && !onlyNew.includes(u))) continue;
-    notifyUser(app, { locationId: task.location_id, userId: u, kind: 'mention', title: `${actor.name} hat dich erwähnt: ${task.title}`, body: preview, taskId: task.id, projectId: task.project_id, ref: `mention:${c.id}:${u}` });
+    notifyUser(app, { locationId: task.location_id, userId: u, kind: 'mention', title: `${actor.name} mencionou você: ${task.title}`, body: preview, taskId: task.id, projectId: task.project_id, ref: `mention:${c.id}:${u}` });
   }
   if (onlyNew) return;
   const rest = new Set([...task.assignees.map((a) => a.id), ...task.watchers]);
   for (const u of rest) {
     if (u === actor.id || mentioned.includes(u)) continue;
-    notifyUser(app, { locationId: task.location_id, userId: u, kind: 'comment', title: `${actor.name} hat „${task.title}“ kommentiert`, body: preview, taskId: task.id, projectId: task.project_id, ref: `comment:${c.id}:${u}`, quiet: false });
+    notifyUser(app, { locationId: task.location_id, userId: u, kind: 'comment', title: `${actor.name} comentou em „${task.title}“`, body: preview, taskId: task.id, projectId: task.project_id, ref: `comment:${c.id}:${u}`, quiet: false });
   }
 }
 

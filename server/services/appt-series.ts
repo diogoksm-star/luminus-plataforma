@@ -293,7 +293,7 @@ export async function createSeries(app: App, locationId: string, b: SeriesInput,
     });
     if (b.notify !== false && cal.settings.confirmation_email !== false) void notifySeries(app, s, cal, 'booked').catch(() => undefined);
     if (cal.settings.notify_team)
-      void notifyTeam(app, locationId, `Neue Terminserie: ${s.title}`, `${s.title}\n${describeRecurrence(rule)}, ab ${formatInTz(first.start_at, cal.timezone)} (${cal.timezone})`).catch(
+      void notifyTeam(app, locationId, `Nova série de agendamentos: ${s.title}`, `${s.title}\n${describeRecurrence(rule)}, ab ${formatInTz(first.start_at, cal.timezone)} (${cal.timezone})`).catch(
         () => undefined,
       );
   }

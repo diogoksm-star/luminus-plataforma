@@ -101,7 +101,7 @@ export function isEndPhrase(text: string, name = 'Jarvis'): boolean {
     .trim()
     .replace(new RegExp(`^(${n.toLowerCase()}|hey ${n.toLowerCase()}) `), '')
     .replace(new RegExp(` ${n.toLowerCase()}$`), '');
-  return /^(danke( schön| dir| sehr)?|vielen dank|stopp?|halt|das war'?s( schon| für jetzt)?|das wär'?s|das reicht|tschüss|ciao|ende|fertig|gute nacht|thanks?( you)?( that'?s (all|it))?|that'?s (all|it)|bye|goodbye|stop|cheers)$/.test(t);
+  return /^(danke( schön| dir| sehr)?|vielen dank|stopp?|halt|das war'?s( schon| für jetzt)?|das wär'?s|das reicht|tschüss|ciao|ende|fertig|gute nacht|thanks?( you)?( that'?s (all|it))?|that'?s (all|it)|bye|goodbye|stop|cheers|obrigado|obrigada|valeu|pare|parar|só isso|chega|tchau|até mais)$/.test(t);
 }
 
 export type ConvPhase = 'idle' | 'listening' | 'thinking' | 'speaking';

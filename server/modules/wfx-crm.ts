@@ -367,7 +367,7 @@ export function crmActions(app: App): ActionDef[] {
       if (target === 'contact' || target === 'both') db.update('contacts', run.contact_id, { assigned_to: uid, updated_at: now() }, loc);
       if (target === 'opportunity' || target === 'both') db.run(`UPDATE opportunities SET assigned_to = ?, updated_at = ? WHERE contact_id = ? AND location_id = ? AND status = 'open'`, uid, now(), run.contact_id, loc);
       logActivity(app, loc, run.contact_id, 'assigned', `Zugewiesen an ${user.name}`);
-      if (step.task_notify) void Promise.resolve(app.services.pushNotify?.({ userIds: [uid], kind: 'tasks', title: 'Neu zugewiesen', body: String(vars.contact?.name ?? ''), url: `/app/contacts/${run.contact_id}`, tag: `assign-${run.contact_id}` })).catch(() => {});
+      if (step.task_notify) void Promise.resolve(app.services.pushNotify?.({ userIds: [uid], kind: 'tasks', title: 'Nova atribuição', body: String(vars.contact?.name ?? ''), url: `/app/contacts/${run.contact_id}`, tag: `assign-${run.contact_id}` })).catch(() => {});
       return { result: `Zugewiesen an ${user.name}`, vars: { assigned_user: { id: user.id, name: user.name, email: user.email } }, output: { id: user.id, name: user.name } };
     },
   });

@@ -6,7 +6,7 @@
  *  - done lines for background tasks ("Erledigt: …").
  */
 
-type Lang = 'de' | 'en';
+export type Lang = 'de' | 'en' | 'pt';
 
 const ABBREV = /(?:\b(?:z|u|d|o|s|v|i|bzw|ca|nr|dr|prof|inkl|ggf|evtl|usw|etc|mio|mrd|tel|str|vgl|bspw|mr|mrs|ms|vs|approx|no|e\.g|i\.e)|\b[A-Za-zÄÖÜäöü])\.$/i;
 
@@ -62,6 +62,7 @@ export class SentenceSplitter {
 const FILLERS: Record<Lang, string[]> = {
   de: ['Moment, ich schau nach …', 'Einen Augenblick, ich kümmere mich darum.', 'Alles klar, ich bin dran.', 'Gib mir einen Moment …', 'Mach ich – kurz Geduld.', 'Ich seh mir das gleich an.'],
   en: ['One moment, let me check …', 'Right away – give me a second.', 'On it.', 'Let me look into that …', 'Certainly, just a moment.', 'I’m on it – one moment.'],
+  pt: ['Um momento, estou verificando…', 'Só um instante, já estou cuidando disso.', 'Perfeito, já estou nisso.', 'Me dê um instante…', 'Certo — só um momento.', 'Vou analisar agora mesmo.'],
 };
 let lastFiller = -1;
 
@@ -76,10 +77,10 @@ export function filler(lang: Lang, pick: (n: number) => number = (n) => Math.flo
 
 /** "Erledigt: Rechnung an Anna" / "Das hat nicht geklappt: …" / "Ich brauche deine Bestätigung: …". Pure. */
 export function taskLine(status: 'done' | 'failed' | 'confirm' | 'stopped', label: string, lang: Lang, detail = ''): string {
-  const L = (de: string, en: string) => (lang === 'en' ? en : de);
+  const L = (de: string, en: string, pt: string) => (lang === 'pt' ? pt : lang === 'en' ? en : de);
   const what = label.length > 80 ? `${label.slice(0, 79)}…` : label;
-  if (status === 'done') return L(`Erledigt: ${what}.`, `Done: ${what}.`) + (detail ? ` ${detail}` : '');
-  if (status === 'confirm') return L(`Für „${what}“ brauche ich deine Bestätigung – bitte tippe auf „Ausführen“.`, `“${what}” needs your confirmation – please tap “Run”.`);
-  if (status === 'stopped') return L(`Angehalten: ${what}.`, `Stopped: ${what}.`);
-  return L(`Das hat nicht geklappt: ${what}.`, `That did not work: ${what}.`) + (detail ? ` ${detail}` : '');
+  if (status === 'done') return L(`Erledigt: ${what}.`, `Done: ${what}.`, `Concluído: ${what}.`) + (detail ? ` ${detail}` : '');
+  if (status === 'confirm') return L(`Für „${what}“ brauche ich deine Bestätigung – bitte tippe auf „Ausführen“.`, `“${what}” needs your confirmation – please tap “Run”.`, `Para "${what}" preciso da sua confirmação — clique em "Executar".`);
+  if (status === 'stopped') return L(`Angehalten: ${what}.`, `Stopped: ${what}.`, `Pausado: ${what}.`);
+  return L(`Das hat nicht geklappt: ${what}.`, `That did not work: ${what}.`, `Não foi possível concluir: ${what}.`) + (detail ? ` ${detail}` : '');
 }

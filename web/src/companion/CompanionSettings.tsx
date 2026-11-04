@@ -35,7 +35,7 @@ const browserTz = () => {
 export function CompanionSettings({ onClose, initialTab = 'companion' }: { onClose: () => void; initialTab?: 'companion' | 'voice' | 'checkins' | 'proactive' }) {
   const t = useT('companion');
   const locale = useLocale();
-  const lang = locale === 'en' ? 'en' : 'de';
+  const lang: 'de' | 'en' | 'pt' = locale === 'en' ? 'en' : locale === 'de' ? 'de' : 'pt';
   const c = useCompanion();
   const bus = useBus();
   const p = c.prefs;
@@ -302,7 +302,7 @@ export function CompanionSettings({ onClose, initialTab = 'companion' }: { onClo
               .{p.tts_provider === DEFAULT_TTS_PROVIDER && ` ${t('Bis dahin spricht die Browserstimme.')}`}
             </p>
           )}
-          {serverChosen && /^en-/i.test(p.tts_voice) && lang === 'de' && <p className="cmp-note">{t('Eine englische Stimme liest deutsche Antworten mit englischem Akzent.')}</p>}
+          {serverChosen && /^en-/i.test(p.tts_voice) && lang !== 'en' && <p className="cmp-note">{t('Eine englische Stimme liest deutsche Antworten mit englischem Akzent.')}</p>}
           <Field label={t('Browserstimme')} hint={t('Spricht, wenn keine Stimme des Servers da ist. Automatisch = für Jarvis eine britische Männerstimme (z. B. „Google UK English Male“), sonst eine in deiner Sprache.')}>
             <Select value={p.browser_voice} onChange={(v) => void save({ browser_voice: v })} options={[['', t('Automatisch')], ...voices.map((v): [string, string] => [v.name, `${v.name} (${v.lang})`])]} />
           </Field>

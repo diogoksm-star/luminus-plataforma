@@ -367,7 +367,7 @@ export const quizModule: Module = {
       if (!result.pending) announce(quiz, attempt, contactId);
       else {
         logActivity(app, quiz.location_id, contactId, 'quiz.submitted', `Quiz „${quiz.title}“ abgegeben – wartet auf Prüfung`);
-        void Promise.resolve(app.services.pushNotify?.({ locationId: quiz.location_id, kind: 'courses', title: 'Quiz wartet auf Prüfung', body: quiz.title, url: '/app/quizzes/reviews', tag: `quiz-${row.id}` })).catch(() => undefined);
+        void Promise.resolve(app.services.pushNotify?.({ locationId: quiz.location_id, kind: 'courses', title: 'Quiz aguardando correção', body: quiz.title, url: '/app/quizzes/reviews', tag: `quiz-${row.id}` })).catch(() => undefined);
       }
       return { attempt, result };
     }

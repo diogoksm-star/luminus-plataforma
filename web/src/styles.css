@@ -116,6 +116,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 .topbar .search .results { position: absolute; top: 40px; left: 0; right: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 6px; }
 .topbar .search .results a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--text); }
 .topbar .search .results a:hover { background: var(--brand-soft); text-decoration: none; }
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.topbar-actions > * {
+  flex-shrink: 0;
+}
 .content { padding: 22px 24px 60px; }
 .topbar .menu-btn { display: none; }
 /* Below 600 px (phones, foldable folded, Slide Over): the menu is a drawer; from 600 px a rail or the sidebar stays on screen (theme/theme.css). */

@@ -98,16 +98,22 @@ export const socialApprovalModule: Module = {
        ALTER TABLE social_approvals ADD COLUMN video_url TEXT NOT NULL DEFAULT '';
        ALTER TABLE social_approvals ADD COLUMN item_type TEXT NOT NULL DEFAULT 'script';`,
     ],
+    [
+      '003-link-token',
+      `ALTER TABLE social_approval_links ADD COLUMN token TEXT NOT NULL DEFAULT '';`,
+    ],
   ],
   register(app: App) {
     const { db, router } = app;
-    const rows = (where: string, ...args: any[]): any[] => parseRows(db.all(`SELECT a.*, l.title AS link_title, l.expires_at FROM social_approvals a JOIN social_approval_links l ON l.id = a.link_id WHERE ${where} ORDER BY a.created_at`, ...args), ['integration_ids', 'upload_ids']);
+    const rows = (where: string, ...args: any[]): any[] => parseRows(db.all(`SELECT a.*, l.title AS link_title, l.expires_at, l.token AS link_token FROM social_approvals a JOIN social_approval_links l ON l.id = a.link_id WHERE ${where} ORDER BY a.created_at`, ...args), ['integration_ids', 'upload_ids']);
     const out = (a: any) => ({
       ...a,
       title: a.title ?? '',
       video_url: a.video_url ?? '',
       item_type: a.item_type ?? (a.video_url ? 'video' : Array.isArray(a.upload_ids) && a.upload_ids.length ? 'image' : 'script'),
       status_label: LABEL[a.status as Status] ?? a.status,
+      link_token: a.link_token || '',
+      review_url: a.link_token ? `${app.baseUrl()}/social-review/${a.link_token}` : '',
     });
 
     /** Hands an approved post to the social planner; on failure the reason is kept and the post stays approved. */
@@ -151,7 +157,7 @@ export const socialApprovalModule: Module = {
         };
       });
       const raw = token(24);
-      const link = { id: id(), location_id: ctx.locationId, token_hash: sha256(raw), title: String(ctx.body?.title ?? '').trim().slice(0, 120), created_by: ctx.user?.id ?? null, created_at: now(), expires_at: new Date(Date.now() + DAYS * 864e5).toISOString() };
+      const link = { id: id(), location_id: ctx.locationId, token: raw, token_hash: sha256(raw), title: String(ctx.body?.title ?? '').trim().slice(0, 120), created_by: ctx.user?.id ?? null, created_at: now(), expires_at: new Date(Date.now() + DAYS * 864e5).toISOString() };
       db.tx(() => {
         db.insert('social_approval_links', link);
         for (const p of posts) db.insert('social_approvals', { id: id(), location_id: ctx.locationId, link_id: link.id, ...p, status: 'pending', created_at: now(), updated_at: now() });
