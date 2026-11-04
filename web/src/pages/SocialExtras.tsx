@@ -1,3 +1,4 @@
+// luminus-native-pt: portal de aprovacao de roteiros, videos e criativos
 import { useState } from 'react';
 import { api, dt } from '../api';
 import { useT } from '../i18n';
@@ -9,7 +10,31 @@ import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, Textarea, ac
  * posts on a weekly plan, modules/social-queues.ts) – docs/social-planner.md.
  */
 
-const STATUS_TONE: Record<string, 'gray' | 'green' | 'red' | 'yellow' | 'blue'> = { pending: 'yellow', approved: 'blue', scheduled: 'green', changes: 'yellow', rejected: 'red' };
+const STATUS_TONE: Record<string, 'gray' | 'green' | 'red' | 'yellow' | 'blue'> = {
+  pending: 'yellow',
+  approved: 'green',
+  scheduled: 'green',
+  changes: 'yellow',
+  rejected: 'red',
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'Aguardando aprovação',
+  approved: 'Aprovado',
+  changes: 'Ajuste solicitado',
+  rejected: 'Recusado',
+  scheduled: 'Aprovado e agendado',
+};
+
+type PostItemForm = {
+  title: string;
+  item_type: 'script' | 'video' | 'image';
+  content: string;
+  video_url: string;
+  upload_ids: string[];
+  uploads: any[];
+  date: string;
+};
 
 function ChannelPicks({ channels, value, onChange }: { channels: any[]; value: string[]; onChange: (v: string[]) => void }) {
   return (
@@ -22,113 +47,367 @@ function ChannelPicks({ channels, value, onChange }: { channels: any[]; value: s
 }
 
 export function SocialExtras({ tab, channels }: { tab: string; channels: any[] }) {
-  return tab === 'approvals' ? <SocialApprovals channels={channels} /> : <SocialQueues channels={channels} />;
+  return tab === 'approvals' ? <SocialApprovals channels={channels || []} /> : <SocialQueues channels={channels || []} />;
 }
 
 function SocialApprovals({ channels }: { channels: any[] }) {
-  const t = useT('gaps');
   const list = useLoad(() => api.get<any[]>('/api/social-approvals'), []);
-  const [form, setForm] = useState<null | { title: string; posts: { content: string; date: string }[]; integration_ids: string[] }>(null);
+  const [form, setForm] = useState<null | {
+    title: string;
+    posts: PostItemForm[];
+    integration_ids: string[];
+  }>(null);
   const [link, setLink] = useState('');
-  const label: Record<string, string> = { pending: t('Wartet auf Freigabe'), approved: t('Freigegeben'), changes: t('Änderung gewünscht'), rejected: t('Abgelehnt'), scheduled: t('Freigegeben & eingeplant') };
+
+  const uploadImage = async (itemIdx: number, files: FileList) => {
+    for (const file of [...files].slice(0, 4)) {
+      const data = await new Promise<string>((resolve) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.readAsDataURL(file);
+      });
+      const res = await act(() => api.post('/api/uploads', { name: file.name, data }));
+      if (res) {
+        setForm((prev) => {
+          if (!prev) return prev;
+          const posts = prev.posts.map((p, idx) => {
+            if (idx !== itemIdx) return p;
+            return {
+              ...p,
+              upload_ids: [...p.upload_ids, res.id],
+              uploads: [...p.uploads, res],
+            };
+          });
+          return { ...prev, posts };
+        });
+      }
+    }
+  };
+
+  const removeImage = (itemIdx: number, uploadId: string) => {
+    setForm((prev) => {
+      if (!prev) return prev;
+      const posts = prev.posts.map((p, idx) => {
+        if (idx !== itemIdx) return p;
+        return {
+          ...p,
+          upload_ids: p.upload_ids.filter((id) => id !== uploadId),
+          uploads: p.uploads.filter((u) => u.id !== uploadId),
+        };
+      });
+      return { ...prev, posts };
+    });
+  };
+
   const create = async () => {
     if (!form) return;
+    const validPosts = form.posts.filter((p) => p.content.trim());
+    if (!validPosts.length) return;
     const r = await act(() =>
-      api.post('/api/social-approvals', { title: form.title, posts: form.posts.filter((p) => p.content.trim()).map((p) => ({ content: p.content, integration_ids: form.integration_ids, date: p.date ? new Date(p.date).toISOString() : undefined })) }),
+      api.post('/api/social-approvals', {
+        title: form.title,
+        posts: validPosts.map((p) => ({
+          title: p.title || undefined,
+          item_type: p.item_type || 'script',
+          video_url: p.video_url || undefined,
+          content: p.content,
+          integration_ids: form.integration_ids,
+          upload_ids: p.upload_ids,
+          date: p.date ? new Date(p.date).toISOString() : undefined,
+        })),
+      }),
     );
     if (r) {
       setForm(null);
       setLink(r.url);
       list.reload();
+      toast('Link de aprovação gerado com sucesso!');
     }
   };
+
   return (
     <div className="card" data-tour="social-approvals">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>{t('Freigabe durch Kunden')}</h2>
-        <button className="btn small" onClick={() => setForm({ title: '', posts: [{ content: '', date: '' }], integration_ids: channels.slice(0, 1).map((c) => c.id) })}>
-          {t('+ Zur Freigabe schicken')}
+        <div>
+          <h2 style={{ margin: '0 0 4px' }}>Central de Aprovação de Roteiros & Criativos</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            Envie roteiros (para gravação) ou copies com vídeo e arte para validação do cliente via link seguro sem login.
+          </p>
+        </div>
+        <button
+          className="btn small"
+          onClick={() =>
+            setForm({
+              title: '',
+              posts: [{ title: '', item_type: 'script', content: '', video_url: '', upload_ids: [], uploads: [], date: '' }],
+              integration_ids: [],
+            })
+          }
+        >
+          + Enviar Roteiros para Aprovação
         </button>
       </div>
-      <p className="muted small">{t('Kunden prüfen Posts über einen Link ohne Login – freigegebene Posts werden automatisch eingeplant.')}</p>
+
       {link && (
-        <p className="small">
-          {t('Link für den Kunden:')} <code style={{ overflowWrap: 'anywhere' }}>{link}</code>{' '}
-          <button className="btn small secondary" onClick={() => navigator.clipboard?.writeText(link).then(() => toast(t('Kopiert')))}>
-            {t('Kopieren')}
-          </button>
-        </p>
+        <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: '16px 20px', marginTop: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
+            <strong style={{ color: '#065f46', fontSize: 15 }}>✓ Link de Aprovação do Cliente Criado!</strong>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                className="btn small"
+                onClick={() => {
+                  navigator.clipboard?.writeText(link).then(() => toast('Link copiado!'));
+                }}
+              >
+                Copiar Link
+              </button>
+              <button
+                className="btn small secondary"
+                onClick={() => {
+                  const msg = `Olá! Preparei os novos roteiros para sua validação. Você pode conferir e aprovar direto por este link (sem precisar de senha):\n\n${link}`;
+                  navigator.clipboard?.writeText(msg).then(() => toast('Mensagem copiada para o WhatsApp!'));
+                }}
+              >
+                Copiar p/ WhatsApp
+              </button>
+              <a href={link} target="_blank" rel="noreferrer" className="btn small secondary" style={{ textDecoration: 'none' }}>
+                Abrir como Cliente ↗
+              </a>
+            </div>
+          </div>
+          <code style={{ overflowWrap: 'anywhere', fontSize: 13, color: '#047857' }}>{link}</code>
+        </div>
       )}
-      {!list.data ? (
-        <Spinner />
-      ) : !list.data.length ? (
-        <p className="muted small">{t('Noch keine Freigaben.')}</p>
-      ) : (
-        <table className="t">
-          <tbody>
-            {list.data.map((a) => (
-              <tr key={a.id}>
-                <td style={{ maxWidth: 420 }}>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>{String(a.content).slice(0, 180)}</div>
-                  <div className="muted small">
-                    {a.link_title && `${a.link_title} · `}
-                    {a.publish_at ? dt(a.publish_at) : t('Zeitpunkt offen')}
-                  </div>
-                  {a.note && <div className="small">💬 {a.note}</div>}
-                  {a.error && a.status === 'approved' && <div className="small muted">{a.error}</div>}
-                </td>
-                <td>
-                  <Badge tone={STATUS_TONE[a.status] ?? 'gray'}>{label[a.status] ?? a.status}</Badge>
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  <div className="actions" style={{ justifyContent: 'flex-end' }}>
-                    {a.status === 'approved' && (
-                      <button className="btn small" onClick={async () => (await act(() => api.post(`/api/social-approvals/${a.id}/schedule`))) && list.reload()}>
-                        {t('Einplanen')}
-                      </button>
-                    )}
-                    <button className="btn small secondary" onClick={async () => confirmAsk(t('Freigabe löschen?')) && (await act(() => api.del(`/api/social-approvals/${a.id}`))) && list.reload()}>
-                      {t('Löschen')}
-                    </button>
-                  </div>
-                </td>
+
+      <div style={{ marginTop: 20 }}>
+        {!list.data ? (
+          <Spinner />
+        ) : !list.data.length ? (
+          <Empty>Nenhum roteiro ou material enviado para aprovação ainda.</Empty>
+        ) : (
+          <table className="t">
+            <thead>
+              <tr>
+                <th>Roteiro / Material</th>
+                <th>Lote / Cliente</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'right' }}>Ações</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            </thead>
+            <tbody>
+              {list.data.map((a) => {
+                const badgeText = a.video_url ? '🎬 Vídeo' : a.upload_ids?.length ? '🖼️ Arte' : '📝 Roteiro';
+                return (
+                  <tr key={a.id}>
+                    <td style={{ maxWidth: 420 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 6px', background: '#f1f5f9', borderRadius: 4, color: '#475569' }}>
+                          {badgeText}
+                        </span>
+                        <strong>{a.title || 'Roteiro sem título'}</strong>
+                      </div>
+                      <div style={{ whiteSpace: 'pre-wrap', color: '#334155', fontSize: 14 }}>
+                        {String(a.content).slice(0, 140)}...
+                      </div>
+                      {a.note && (
+                        <div style={{ marginTop: 6, fontSize: 13, color: '#92400e', background: '#fef3c7', padding: '4px 8px', borderRadius: 6 }}>
+                          💬 <strong>Feedback do cliente:</strong> "{a.note}"
+                        </div>
+                      )}
+                      {a.error && a.status === 'approved' && <div className="small muted" style={{ marginTop: 4 }}>{a.error}</div>}
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>{a.link_title || 'Lote de aprovação'}</div>
+                      <div className="muted small">
+                        {a.publish_at ? `Previsto: ${dt(a.publish_at)}` : 'Data aberta'}
+                      </div>
+                    </td>
+                    <td>
+                      <Badge tone={STATUS_TONE[a.status] ?? 'gray'}>
+                        {STATUS_LABEL[a.status] ?? a.status_label ?? a.status}
+                      </Badge>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div className="actions" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                        {a.status === 'approved' && a.integration_ids?.length > 0 && (
+                          <button className="btn small" onClick={async () => (await act(() => api.post(`/api/social-approvals/${a.id}/schedule`))) && list.reload()}>
+                            Agendar
+                          </button>
+                        )}
+                        <button
+                          className="btn small secondary"
+                          title="Excluir aprovação"
+                          onClick={async () => confirmAsk('Excluir este roteiro da aprovação?') && (await act(() => api.del(`/api/social-approvals/${a.id}`))) && list.reload()}
+                        >
+                          Excluir
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
       {form && (
         <Modal
-          title={t('Posts zur Freigabe schicken')}
+          title="Enviar Roteiros / Materiais para Aprovação"
           onClose={() => setForm(null)}
           wide
           footer={
-            <button className="btn" disabled={!form.posts.some((p) => p.content.trim()) || !form.integration_ids.length} onClick={create}>
-              {t('Link erstellen')}
+            <button className="btn" disabled={!form.posts.some((p) => p.content.trim())} onClick={create}>
+              Gerar Link de Aprovação
             </button>
           }
         >
-          <Field label={t('Kanäle')}>
-            <ChannelPicks channels={channels} value={form.integration_ids} onChange={(v) => setForm({ ...form, integration_ids: v })} />
+          <Field label="Identificação do Lote (visível para o cliente)" hint="Ex: Roteiros Novembro — Dr. Guilherme Braga ou 5 Roteiros — Arven Travel">
+            <Input
+              value={form.title}
+              onChange={(v) => setForm({ ...form, title: v })}
+              placeholder="Ex: Roteiros de Gravação — Semana 1"
+              autoFocus
+            />
           </Field>
-          {form.posts.map((p, i) => (
-            <div key={i} className="grid2">
-              <Field label={t('Post {n}', { n: i + 1 })}>
-                <Textarea rows={3} value={p.content} onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, content: v } : x)) })} />
+
+          <div style={{ marginTop: 16 }}>
+            {form.posts.map((p, i) => (
+              <div
+                key={i}
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 12,
+                  padding: 16,
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <strong style={{ fontSize: 15, color: '#0f172a' }}>Material #{i + 1}</strong>
+                  {form.posts.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn small secondary"
+                      onClick={() => setForm({ ...form, posts: form.posts.filter((_, j) => j !== i) })}
+                    >
+                      Remover este
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid2" style={{ marginBottom: 12 }}>
+                  <Field label="Título do Conteúdo / Roteiro">
+                    <Input
+                      value={p.title}
+                      onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, title: v } : x)) })}
+                      placeholder="Ex: Roteiro 01 — Mitos do Procedimento"
+                    />
+                  </Field>
+                  <Field label="Tipo de Material">
+                    <Select
+                      value={p.item_type}
+                      onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, item_type: v as any } : x)) })}
+                      options={[
+                        ['script', '📝 Roteiro para Gravação (apenas texto/copy)'],
+                        ['video', '🎬 Vídeo + Copy (Loom, YouTube, Drive, MP4)'],
+                        ['image', '🖼️ Arte / Imagem + Copy'],
+                      ]}
+                    />
+                  </Field>
+                </div>
+
+                {p.item_type === 'video' && (
+                  <Field label="Link do Vídeo" hint="Suporta Loom, YouTube, Google Drive, Vimeo ou link direto MP4">
+                    <Input
+                      value={p.video_url}
+                      onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, video_url: v } : x)) })}
+                      placeholder="https://www.loom.com/share/... ou https://youtu.be/..."
+                    />
+                  </Field>
+                )}
+
+                {p.item_type === 'image' && (
+                  <Field label="Upload de Imagens / Artes (até 4)">
+                    <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      {p.uploads.map((img) => (
+                        <span key={img.id} className="social-thumb" style={{ position: 'relative', display: 'inline-block' }}>
+                          <img src={`/uploads/${img.file}`} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }} />
+                          <button
+                            type="button"
+                            aria-label="Remover imagem"
+                            onClick={() => removeImage(i, img.id)}
+                            style={{ position: 'absolute', top: -6, right: -6, background: '#ef4444', color: '#fff', borderRadius: '50%', width: 20, height: 20, border: 'none', cursor: 'pointer', lineHeight: '20px', padding: 0 }}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                      {p.uploads.length < 4 && (
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/gif,image/webp"
+                          multiple
+                          onChange={(e) => e.target.files && uploadImage(i, e.target.files)}
+                        />
+                      )}
+                    </div>
+                  </Field>
+                )}
+
+                <Field
+                  label={p.item_type === 'script' ? 'Texto do Roteiro (Copy)' : 'Texto / Legenda / Copy'}
+                  hint={p.item_type === 'script' ? 'Dica: divida em [Gancho], [Corpo], [CTA] e [Orientações de Gravação]' : undefined}
+                >
+                  <Textarea
+                    rows={6}
+                    value={p.content}
+                    onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, content: v } : x)) })}
+                    placeholder={
+                      p.item_type === 'script'
+                        ? "Ex:\n[Gancho] Se você sente dor lombar ao treinar...\n\n[Corpo] Isso normalmente acontece por falta de mobilidade...\n\n[CTA] Comente 'ALIVIO' para receber o protocolo no direct."
+                        : "Digite a copy ou legenda aqui..."
+                    }
+                  />
+                </Field>
+
+                <div className="grid2">
+                  <Field label="Data prevista (opcional)">
+                    <Input
+                      type="datetime-local"
+                      value={p.date}
+                      onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, date: v } : x)) })}
+                    />
+                  </Field>
+                </div>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              className="btn small secondary"
+              disabled={form.posts.length >= 30}
+              onClick={() =>
+                setForm({
+                  ...form,
+                  posts: [
+                    ...form.posts,
+                    { title: '', item_type: 'script', content: '', video_url: '', upload_ids: [], uploads: [], date: '' },
+                  ],
+                })
+              }
+            >
+              + Adicionar outro roteiro ao mesmo lote
+            </button>
+          </div>
+
+          {channels && channels.length > 0 && (
+            <MoreFields id="social-approval-channels" values={form.integration_ids}>
+              <Field label="Publicar automaticamente nas redes após aprovação (opcional)">
+                <ChannelPicks channels={channels} value={form.integration_ids} onChange={(v) => setForm({ ...form, integration_ids: v })} />
               </Field>
-              <Field label={t('Geplant für')}>
-                <Input type="datetime-local" value={p.date} onChange={(v) => setForm({ ...form, posts: form.posts.map((x, j) => (j === i ? { ...x, date: v } : x)) })} />
-              </Field>
-            </div>
-          ))}
-          <button className="btn small secondary" disabled={form.posts.length >= 30} onClick={() => setForm({ ...form, posts: [...form.posts, { content: '', date: '' }] })}>
-            {t('+ Weiterer Post')}
-          </button>
-          <MoreFields id="social-approval-more" values={[form.title]}>
-            <Field label={t('Titel für den Kunden')}>
-              <Input value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder={t('z. B. Posts November')} />
-            </Field>
-          </MoreFields>
+            </MoreFields>
+          )}
         </Modal>
       )}
     </div>

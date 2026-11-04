@@ -160,6 +160,7 @@ const NAV: (['group', string] | NavItem)[] = [
   ['group', 'Marketing'],
   ['campaigns', 'campaigns', 'Kampagnen', 'campaigns'],
   ['workflows', 'workflows', 'Automationen', 'workflows'],
+  ['approvals', 'check', 'Aprovações', 'social'],
   ['social', 'social', 'Social Planner', 'social'],
   ['video-studio', 'studio', 'Video-Studio', 'social'],
   ['ki-studio', 'sparkles', 'KI-Studio', 'social'],
@@ -326,6 +327,8 @@ function Page({ route, session }: { route: string[]; session: Session }) {
       return id && !['segments', 'gallery', 'templates', 'deliverability', 'links'].includes(id) ? <CampaignEditor id={id} /> : <Campaigns tab={id} />;
     case 'invoices':
       return id ? <InvoiceEditor id={id} /> : <Invoices />;
+    case 'approvals':
+      return <Social tab="approvals" />;
     case 'social':
       return <Social tab={id} />;
     case 'video-studio':

@@ -60,6 +60,16 @@ export function Social({ tab = 'calendar' }: { tab?: string }) {
   if (!info.data) return <Spinner />;
   const s = info.data;
   const admin = session.user.role === 'admin';
+  if (tab === 'approvals') {
+    return (
+      <>
+        <PageHead title="Aprovações (Roteiros & Criativos)" sub="Validação de roteiros, copies, vídeos e artes com clientes sem login" />
+        <Suspense fallback={<Spinner />}>
+          <SocialExtras tab="approvals" channels={s?.channels || []} />
+        </Suspense>
+      </>
+    );
+  }
   if (!s.configured)
     return (
       <>
