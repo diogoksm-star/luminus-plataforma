@@ -36,6 +36,7 @@ const { Pm } = lazyPages(() => import('./pages/Pm'), 'Pm');
 const { PmTime } = lazyPages(() => import('./pages/PmTime'), 'PmTime');
 const { PmProfit } = lazyPages(() => import('./pages/PmProfit'), 'PmProfit');
 const { PmTopbar } = lazyPages(() => import('./pages/PmGlobal'), 'PmTopbar');
+const { PushSettings } = lazyPages(() => import('./pages/PushSettings'), 'PushSettings');
 const { Settings } = lazyPages(() => import('./pages/Settings'), 'Settings');
 const { Agency } = lazyPages(() => import('./pages/Agency'), 'Agency');
 import { PlanLocked, SaasBanner, loadSaasAccount } from './pages/SaasBilling';
@@ -403,6 +404,8 @@ function Page({ route, session }: { route: string[]; session: Session }) {
       return <UmzugAssistent />;
     case 'agents':
       return <AgentsPage tab={id} />;
+    case 'notifications':
+      return <div className="card" style={{ maxWidth: 640 }}><PushSettings /></div>;
     case 'settings':
       return <Settings tab={id} />;
     case 'academy':

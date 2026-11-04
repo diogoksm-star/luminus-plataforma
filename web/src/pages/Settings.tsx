@@ -803,6 +803,9 @@ function Account() {
   const [p, setP] = useState({ current: '', next: '' });
   return (
     <>
+    <div className="card" style={{ maxWidth: 640 }}>
+      <PushSettings />
+    </div>
     <div className="card" style={{ maxWidth: 480 }}>
       <LanguageField />
     </div>
@@ -832,7 +835,6 @@ function Account() {
         <hr />
         <IosAppCard />
         <hr />
-        <PushSettings />
       </MoreFields>
     </div>
     </>

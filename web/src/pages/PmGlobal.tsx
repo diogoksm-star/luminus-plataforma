@@ -160,7 +160,7 @@ function Bell() {
             </div>
           ))}
           {!data.items.length && <p className="muted small" style={{ padding: 12 }}>{t('Nichts Neues. Hier erscheinen Erwähnungen, Zuweisungen und Fristen.')}</p>}
-          <button type="button" className="btn secondary small" onClick={() => { close(); navigate('settings/account'); }}>Configurar notificações no celular</button>
+          <button type="button" className="btn secondary small" onClick={() => { close(); navigate('notifications'); }}>Configurar notificações no celular</button>
         </div>
       )}
     </Pop>

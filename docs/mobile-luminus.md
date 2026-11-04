@@ -14,6 +14,8 @@ Atualização de 04/11/2026.
 
 Abrir o sininho e selecionar **Configurar notificações no celular**, ou acessar `/app/settings/account`. A inscrição precisa ser feita no próprio aparelho, com autorização do sistema. A tela distingue instalação do app, permissão do navegador e inscrição do dispositivo, e oferece o envio de teste para o usuário conectado.
 
+Correção de acesso: `/app/notifications` abre diretamente as preferências pessoais de push para qualquer usuário autenticado, sem exigir acesso às configurações administrativas da subconta. O sininho aponta para essa página. Em Minha conta, a seção também aparece no início, fora do bloco recolhido de recursos adicionais. Conferida a interface em duas simulações de iPhone: Safari sem instalação mostra a orientação para adicionar à Tela de Início; modo instalado mostra o botão de ativação. Nenhum pedido de permissão é disparado sem um toque.
+
 No levantamento anterior à publicação, o usuário operacional do Diogo tinha **zero dispositivos inscritos**. Implementar os gatilhos não substitui essa ativação. Som, vibração e apresentação dependem do navegador e das configurações do aparelho; a entrega física precisa ser conferida no celular.
 
 ## Validação
