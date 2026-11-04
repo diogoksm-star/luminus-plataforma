@@ -133,6 +133,7 @@ export const pwaIosModule: Module = {
 
     // --- the number on the app icon ----------------------------------------------------------------------------------------
     interface Who {
+      id?: string;
       role: string;
       locations: string[];
       permissions: string[] | null;
@@ -142,12 +143,13 @@ export const pwaIosModule: Module = {
      * `here` for the sub-account the app shows (the bottom bar's number), `unread` the same as `total` before the cap.
      */
     const countFor = (u: Who, want = '') => {
-      if (u.role !== 'admin' && u.permissions && !u.permissions.includes('conversations')) return { unread: 0, total: 0, here: 0 };
+      const inboxAllowed = u.role === 'admin' || !u.permissions || u.permissions.includes('conversations');
       const locs = u.role === 'admin' ? db.all('SELECT id FROM locations').map((l) => String(l.id)) : u.locations;
       if (!locs.length) return { unread: 0, total: 0, here: 0 };
       const sum = (ids: string[]) => Math.max(0, Math.round(Number(db.get(`SELECT COALESCE(SUM(unread), 0) n FROM conversations WHERE unread > 0 AND location_id IN (${ids.map(() => '?').join(',')})`, ...ids)?.n) || 0));
-      const unread = sum(locs);
-      return { unread, total: Math.min(999, unread), here: locs.includes(want) && locs.length > 1 ? sum([want]) : unread };
+      const unread = inboxAllowed ? sum(locs) : 0;
+      const notifications = u.id ? Number(app.services.notificationUnread?.(u.id) ?? 0) : 0;
+      return { unread, total: Math.min(999, unread + notifications), here: inboxAllowed && locs.includes(want) && locs.length > 1 ? sum([want]) : unread };
     };
     const whoIs = (userId: string): Who | null => {
       const r = db.get('SELECT role, locations, permissions FROM users WHERE id = ?', userId);
@@ -159,7 +161,7 @@ export const pwaIosModule: Module = {
           return null;
         }
       };
-      return { role: String(r.role), locations: (list(r.locations) as string[] | null) ?? [], permissions: list(r.permissions) as string[] | null };
+      return { id: userId, role: String(r.role), locations: (list(r.locations) as string[] | null) ?? [], permissions: list(r.permissions) as string[] | null };
     };
     /** Push messages carry the number, so the icon is right while the app is closed (modules/push.ts asks for it per user). */
     app.services.pushBadge = (userId: string): number => {
@@ -168,7 +170,7 @@ export const pwaIosModule: Module = {
     };
     router.get('/api/app-badge', 'user', (ctx) => {
       const u = ctx.user!;
-      return countFor({ role: u.role, locations: u.locations ?? [], permissions: u.permissions ?? null }, String(ctx.req.headers['x-location-id'] ?? ''));
+      return countFor({ id: u.id, role: u.role, locations: u.locations ?? [], permissions: u.permissions ?? null }, String(ctx.req.headers['x-location-id'] ?? ''));
     });
   },
 };

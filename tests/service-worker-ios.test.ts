@@ -189,7 +189,7 @@ describe('service worker – offline page and answer cache', () => {
   it('keeps at most 80 answers per device and drops the oldest first', async () => {
     const w = worker({ fetch: (url) => new Response(JSON.stringify({ n: url.searchParams.get('n') }), { headers: { 'content-type': 'application/json' } }) });
     for (let i = 0; i < 100; i++) await w.fire('fetch', { request: { url: `${ORIGIN}/api/contacts?n=${i}`, method: 'GET', mode: 'cors', headers: new Headers({ 'x-location-id': 'l1' }) } });
-    const keys = [...w.store.get('pghl-api-v2-luminus-pt')!.keys()];
+    const keys = [...w.store.get('pghl-api-v3-luminus-mobile')!.keys()];
     expect(keys).toHaveLength(80);
     expect(keys.some((k) => k.includes('n=0&') || k.includes('n=0 '))).toBe(false);
     expect(keys.some((k) => k.includes('n=99&'))).toBe(true);

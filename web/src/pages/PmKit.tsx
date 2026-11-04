@@ -301,7 +301,7 @@ export function Pop({ button, children, width = 260, label, className, disabled 
           role="dialog"
           aria-label={label}
           tabIndex={-1}
-          style={{ top: pos.top, left: pos.left, width, maxHeight: pos.maxH, outline: 'none' }}
+          style={{ top: pos.top, left: pos.left, width: `min(${width}px, calc(100vw - 16px))`, maxHeight: pos.maxH, outline: 'none' }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation();

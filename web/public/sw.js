@@ -9,7 +9,7 @@
  * - iPhone/iPad: the offline page is plain HTML with its own styles (works without the app's CSS), the API cache stays small
  *   (iOS evicts a site's storage under pressure; docs/ios-web-app.md).
  * Tests: tests/service-worker.test.ts and tests/service-worker-ios.test.ts run this very file against fake caches. */
-const VERSION = 'v2-luminus-pt';
+const VERSION = 'v3-luminus-mobile';
 const SHELL = `pghl-shell-${VERSION}`;
 const API = `pghl-api-${VERSION}`;
 const ICONS = ['/icon.svg', '/icon-192.png', '/badge-72.png'];
@@ -238,7 +238,8 @@ self.addEventListener('push', (event) => {
         renotify: !!data.tag,
         icon: '/icon-192.png',
         badge: '/badge-72.png',
-        lang: 'de',
+        lang: 'pt-BR',
+        vibrate: [100, 50, 100],
         timestamp: data.at ? Date.parse(data.at) : Date.now(),
         // Buttons (e.g. Werkstatt: "Freigeben" / "Ablehnen"): each one opens its own page in the app.
         actions: Array.isArray(data.actions) ? data.actions.slice(0, 2).map((a) => ({ action: a.action, title: a.title })) : [],

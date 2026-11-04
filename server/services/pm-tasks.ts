@@ -588,7 +588,7 @@ export function announceCreated(app: App, t: TaskOut, actor: Actor, opts: { auto
 function notifyAssigned(app: App, t: TaskOut, userIds: string[], actor: Actor) {
   for (const u of userIds) {
     if (u === actor.id) continue;
-    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'assigned', title: `Neue Aufgabe für dich: ${t.title}`, body: `${actor.name} hat dir eine Aufgabe zugewiesen${t.due_at ? ` · fällig ${t.due_at.slice(0, 10).split('-').reverse().join('.')}` : ''}`, taskId: t.id, projectId: t.project_id, ref: `assigned:${t.id}:${u}` });
+    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'assigned', title: `Nova tarefa para você: ${t.title}`, body: `${actor.name} atribuiu uma tarefa para você${t.due_at ? ` · prazo ${t.due_at.slice(0, 10).split('-').reverse().join('.')}` : ''}`, taskId: t.id, projectId: t.project_id, ref: `assigned:${t.id}:${u}` });
   }
 }
 

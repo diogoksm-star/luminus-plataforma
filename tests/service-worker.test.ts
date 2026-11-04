@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 const ROOT = resolve(__dirname, '..');
 const SOURCE = readFileSync(join(ROOT, 'web/public/sw.js'), 'utf8');
 const ORIGIN = 'https://crm.example.test';
-const SHELL = 'pghl-shell-v2-luminus-pt';
+const SHELL = 'pghl-shell-v3-luminus-mobile';
 
 const INDEX = `<!doctype html><html><head>
 <script type="module" crossorigin src="/assets/index-AAAA1111.js"></script>
@@ -122,10 +122,10 @@ describe('service worker – versions', () => {
     w.store.set('pghl-shell-v1', new Map([[`${ORIGIN}/assets/x.js`, { status: 200, headers: [], body: Buffer.from('<html>') }]]));
     w.store.set('pghl-api-v1', new Map());
     w.store.set(SHELL, new Map());
-    w.store.set('pghl-api-v2-luminus-pt', new Map());
+    w.store.set('pghl-api-v3-luminus-mobile', new Map());
     w.store.set('other-app', new Map());
     await w.activate();
-    expect([...w.store.keys()].sort()).toEqual(['other-app', 'pghl-api-v2-luminus-pt', SHELL]);
+    expect([...w.store.keys()].sort()).toEqual(['other-app', 'pghl-api-v3-luminus-mobile', SHELL]);
     expect(w.self.clients.claim).toHaveBeenCalled();
   });
 });
@@ -329,8 +329,8 @@ describe('service worker – API', () => {
 
   it('forgets the cached answers after a 401 or a logout', async () => {
     const w = worker({ '/api/me': () => new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } }) });
-    w.store.set('pghl-api-v2-luminus-pt', new Map([[`${ORIGIN}/api/x`, { status: 200, headers: [], body: Buffer.from('1') }]]));
+    w.store.set('pghl-api-v3-luminus-mobile', new Map([[`${ORIGIN}/api/x`, { status: 200, headers: [], body: Buffer.from('1') }]]));
     await w.get('/api/me');
-    expect(w.store.has('pghl-api-v2-luminus-pt')).toBe(false);
+    expect(w.store.has('pghl-api-v3-luminus-mobile')).toBe(false);
   });
 });

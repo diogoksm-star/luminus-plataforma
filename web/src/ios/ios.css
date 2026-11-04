@@ -298,3 +298,21 @@ canvas, .cv-wrap { touch-action: none; }
 .push-step p { margin: 0 0 4px; }
 .push-enable { min-height: 48px; padding: 0 22px; font-size: 15px; }
 .ios-facts { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* luminus-native-pt: controles operacionais de toque e cabeçalho compacto */
+@media (max-width: 599.98px) {
+  :root .topbar .topbar-actions > :not(.pm-bell):not(.pm-pop) { display: none; }
+  :root .topbar .menu-btn, :root .topbar .jump-btn, :root .topbar .pm-bell { min-width: 44px; width: 44px; height: 44px; }
+  .mobile-sub-picker { margin-right: 0; }
+  .mobile-sub-btn { min-height: 44px; max-width: 100%; min-width: 0; width: 100%; }
+  .mobile-sub-pop { position: fixed; left: 12px; right: 12px; top: calc(64px + var(--sat, 0px)); min-width: 0; max-height: min(65dvh, 460px); overflow-y: auto; }
+  .mobile-sub-pop-item { min-height: 48px; }
+  .mobile-sub-pop-item.active { color: var(--text); }
+  .pm-note-item { min-height: 64px; overflow-wrap: anywhere; }
+  .pm-note-whatsapp { margin: 0 12px 10px; min-height: 44px; }
+  .modal-bg:has(.pm-task-modal) { padding: 0; }
+  .modal.pm-task-modal { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: var(--sat, 0px); padding-bottom: var(--sab, 0px); }
+  .pm-task-modal .btn, .pm-task-modal select, .pm-task-modal input:not([type='checkbox']) { min-height: 44px; }
+  .pm-task-title { min-width: 0; }
+  .lum-operations .btn, .lum-operations select, .lum-operations input:not([type='checkbox']) { min-height: 44px; }
+}

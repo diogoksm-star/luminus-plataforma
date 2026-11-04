@@ -545,7 +545,7 @@ describe('automations', () => {
     const anna = await p.login(p.anna.email);
     const items = (await anna('GET', '/api/pm/notifications')).data.items.filter((n: any) => n.kind === 'overdue' && n.task_id === x.id);
     expect(items).toHaveLength(1);
-    expect(items[0].title).toBe('Überfällig: Zu spät');
+    expect(items[0].title).toBe('Tarefa atrasada: Zu spät');
     // the same due date is announced only once
     t.app.services.pmScan.overdue();
     await settle(t);
@@ -568,7 +568,7 @@ describe('automations', () => {
     // Anna and Ben are assigned, Chef watches (he created the task)
     expect(t.app.services.pmScan.dueToday(new Date('2030-06-15T09:00:00Z'))).toBe(3);
     const anna = await p.login(p.anna.email);
-    expect((await anna('GET', '/api/pm/notifications')).data.items.find((n: any) => n.kind === 'due' && n.task_id === x.id)).toMatchObject({ title: 'Heute fällig: Heute dran' });
+    expect((await anna('GET', '/api/pm/notifications')).data.items.find((n: any) => n.kind === 'due' && n.task_id === x.id)).toMatchObject({ title: 'Vence hoje: Heute dran' });
     // the first assignee's push comes from the push module; everyone else is pushed here
     expect(pushes.map((n) => n.userIds[0])).toEqual([p.ben.id, p.chef]);
     expect(t.app.services.pmScan.dueToday(new Date('2030-06-15T10:00:00Z'))).toBe(0);

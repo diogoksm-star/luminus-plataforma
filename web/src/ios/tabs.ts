@@ -3,7 +3,7 @@ import type { IconName } from '../icons';
 /** Which areas the bottom bar shows (pure, tests/ios-logic.test.ts). */
 
 /** In this order: the first four the person may use and has not hidden. */
-const FAVOURITES = ['dashboard', 'pm', 'conversations', 'contacts', 'tasks', 'calendars', 'opportunities'];
+const FAVOURITES = ['dashboard', 'pm', 'opportunities', 'conversations', 'contacts', 'tasks', 'calendars'];
 
 /** Shorter than the menu's names – five labels share a phone's width. German message ids (TabBar translates them). */
 const SHORT: Record<string, string> = { dashboard: 'Start', pm: 'Projekte', conversations: 'Nachrichten', contacts: 'Kontakte', tasks: 'Aufgaben', calendars: 'Kalender', opportunities: 'Deals' };

@@ -118,8 +118,8 @@ describe('push notifications', () => {
     await t.api.post('/api/push/subscribe', { subscription: mine.sub }); // idempotent
     const st = (await t.api.get('/api/push')).data;
     expect(st.devices).toHaveLength(1);
-    expect(st.prefs).toEqual({ messages: true, uptime: true, tasks: true, payments: true, feedback: true, canvas: true, chat: true, courses: true, wiki: true, werkstatt: true, inbox: true, booking: true, workflows: true, office: true, ops: true, checkin: true, companion_event: true });
-    expect(Object.keys(st.kinds).sort()).toEqual(['booking', 'canvas', 'chat', 'checkin', 'companion_event', 'courses', 'feedback', 'inbox', 'messages', 'office', 'ops', 'payments', 'tasks', 'uptime', 'werkstatt', 'wiki', 'workflows']);
+    expect(st.prefs).toEqual({ leads: true, calls: true, appointments: true, messages: true, uptime: true, tasks: true, payments: true, feedback: true, canvas: true, chat: true, courses: true, wiki: true, werkstatt: true, inbox: true, booking: true, workflows: true, office: true, ops: true, checkin: true, companion_event: true });
+    expect(Object.keys(st.kinds).sort()).toEqual(['appointments', 'booking', 'calls', 'canvas', 'chat', 'checkin', 'companion_event', 'courses', 'feedback', 'inbox', 'leads', 'messages', 'office', 'ops', 'payments', 'tasks', 'uptime', 'werkstatt', 'wiki', 'workflows']);
   });
 
   it('sends an encrypted test notification with VAPID headers', async () => {
@@ -136,24 +136,24 @@ describe('push notifications', () => {
 
   it('pushes new inbound messages to the team, once per conversation burst', async () => {
     const urls = (await t.api.get('/api/settings/inbound')).data;
-    const n = sent.length;
+    const n = sent.filter((entry) => payloadOf(entry).kind === 'messages').length;
     await t.api.raw(urls.sms.replace('http://localhost', ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: '+491701234567', body: 'Hallo, haben Sie morgen Zeit?' }) });
     await t.app.events.flush();
-    expect(sent.length).toBe(n + 1);
+    expect(sent.filter((entry) => payloadOf(entry).kind === 'messages').length).toBe(n + 1);
     const p = payloadOf(last());
-    expect(p.title).toBe('Neue SMS von +491701234567');
+    expect(p.title).toBe('Novo SMS de +491701234567');
     expect(p.body).toBe('Hallo, haben Sie morgen Zeit?');
     expect(p.url).toMatch(/^\/app\/conversations\/\w+$/);
     expect(p.location_id).toBe(loc);
     await t.api.raw(urls.sms.replace('http://localhost', ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: '+491701234567', body: 'Noch was' }) });
     await t.app.events.flush();
-    expect(sent.length).toBe(n + 1);
+    expect(sent.filter((entry) => payloadOf(entry).kind === 'messages').length).toBe(n + 1);
 
     // Turned off in the preferences: nothing.
     expect((await t.api.put('/api/push/prefs', { messages: false })).data.messages).toBe(false);
     await t.api.raw(urls.sms.replace('http://localhost', ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: '+491709999999', body: 'Hallo' }) });
     await t.app.events.flush();
-    expect(sent.length).toBe(n + 1);
+    expect(sent.filter((entry) => payloadOf(entry).kind === 'messages').length).toBe(n + 1);
     await t.api.put('/api/push/prefs', { messages: true });
   });
 
@@ -177,7 +177,7 @@ describe('push notifications', () => {
     await until(() => sent.length > n);
     expect(sent.length).toBe(n + 1);
     expect(last().url).toBe(phone.sub.endpoint);
-    expect(payloadOf(last(), phone)).toMatchObject({ title: 'Neue Aufgabe für dich', body: 'Angebot nachfassen · fällig 09.10.', url: '/app/tasks' });
+    expect(payloadOf(last(), phone)).toMatchObject({ title: 'Nova tarefa para você', body: 'Angebot nachfassen · prazo 09/10', url: '/app/tasks' });
     await t.api.patch(`/api/tasks/${task.id}`, { title: 'Angebot nachfassen!' }); // same assignee: no repeat
     await new Promise((r) => setTimeout(r, 30));
     expect(sent.length).toBe(n + 1);
@@ -191,13 +191,13 @@ describe('push notifications', () => {
     t.app.db.run('INSERT INTO tasks (id, location_id, title, description, due_at, assigned_to, done, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)', 'due-3', loc, 'Morgen', '', '2026-10-06T09:00:00.000Z', member.id, '2026-10-01T08:00:00.000Z');
     await t.app.services.scanTaskPushes(new Date('2026-10-05T05:00:00.000Z')); // fixed instant before the 08:00 summary, so the real date never matters
     await until(() => sent.length > n + 1);
-    expect(payloadOf(last(), phone).title).toBe('Neue Aufgabe für dich');
+    expect(payloadOf(last(), phone).title).toBe('Nova tarefa para você');
     const before = sent.length;
     await t.app.services.scanTaskPushes(new Date('2026-10-05T05:00:00.000Z')); // 07:00 in Berlin: too early
     expect(sent.length).toBe(before);
     await t.app.services.scanTaskPushes(at);
     expect(sent.length).toBe(before + 1);
-    expect(payloadOf(last(), phone)).toMatchObject({ title: '2 Aufgaben heute fällig', body: 'Rechnung schreiben · Website prüfen' });
+    expect(payloadOf(last(), phone)).toMatchObject({ title: '2 tarefas vencem hoje', body: 'Rechnung schreiben · Website prüfen' });
     await t.app.services.scanTaskPushes(at);
     expect(sent.length).toBe(before + 1);
   });
@@ -216,13 +216,13 @@ describe('push notifications', () => {
     const r = await t.api.raw('/manifest.webmanifest');
     expect(r.headers.get('content-type')).toContain('application/manifest+json');
     const m = await r.json();
-    expect(m).toMatchObject({ start_url: '/app', scope: '/app', display: 'standalone', name: 'HyperLevel', short_name: 'HyperLevel' });
-    expect(m.icons.map((i: any) => i.sizes)).toEqual(['192x192', '512x512', '1024x1024', '512x512', 'any']);
+    expect(m).toMatchObject({ start_url: '/app', scope: '/app', display: 'standalone', name: 'luminus', short_name: 'luminus' });
+    expect(m.icons.map((i: any) => i.sizes)).toEqual(['192x192', '512x512', '1024x1024', '512x512']);
     // headsets and glasses: their own window, one window, any orientation (docs/xr.md)
     expect(m).toMatchObject({ display_override: ['standalone', 'minimal-ui'], orientation: 'any', launch_handler: { client_mode: ['navigate-existing', 'auto'] } });
     expect(m.shortcuts.map((s: any) => s.url)).toContain('/app/workspace');
     expect(m.icons.some((i: any) => i.purpose === 'maskable')).toBe(true);
-    await t.api.patch('/api/agency/branding', { name: 'HyperLevel', color: '#1d4ed8' });
-    expect(await (await t.api.raw('/manifest.webmanifest')).json()).toMatchObject({ name: 'HyperLevel', short_name: 'HyperLevel', theme_color: '#1d4ed8' });
+    await t.api.patch('/api/agency/branding', { name: 'Equipe Exemplo', color: '#1d4ed8' });
+    expect(await (await t.api.raw('/manifest.webmanifest')).json()).toMatchObject({ name: 'Equipe Exemplo', short_name: 'Equipe', theme_color: '#1d4ed8' });
   });
 });

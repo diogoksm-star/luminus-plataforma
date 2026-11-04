@@ -149,7 +149,7 @@ describe('routes', () => {
       expect(ihdr(buf)).toMatchObject({ w: n, h: n, colorType: 2 }); // opaque: iOS would paint transparent corners black
       // blue gradient of the stock icon, not white
       const [red, , blue] = pixel(buf, 5, 5);
-      expect(blue).toBeGreaterThan(red);
+      expect(red).toBeGreaterThan(blue);
     }
     expect(ihdr((await png('/pwa/icon/maskable-512.png')).buf)).toMatchObject({ w: 512, h: 512 });
     expect(ihdr((await png('/pwa/icon/icon-192.png')).buf)).toMatchObject({ w: 192, h: 192, colorType: 6 }); // round: transparent corners
@@ -202,7 +202,7 @@ describe('routes', () => {
     expect(seen.has('225,29,72')).toBe(true);
     // back to the stock look
     await t.api.patch('/api/agency/branding', { name: 'HyperLevel', color: '#2563eb' });
-    expect((await (await t.api.raw('/manifest.webmanifest')).json()).icons[0].src).toBe('/icon-192.png');
+    expect((await (await t.api.raw('/manifest.webmanifest')).json()).icons[0].src).toMatch(/^\/pwa\/icon\/icon-192\.png\?v=/);
   });
 
   it('counts unread messages for the badge: API, and the number inside push messages', async () => {
@@ -212,20 +212,22 @@ describe('routes', () => {
     const urls = (await t.api.get('/api/settings/inbound')).data;
     const u = new URL(urls.sms);
     for (const body of ['Hallo', 'Noch da?']) await t.api.raw(u.pathname + u.search, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `From=%2B4915112399&Body=${encodeURIComponent(body)}` });
-    expect((await t.api.get('/api/app-badge')).data).toEqual({ unread: 2, total: 2, here: 2 });
+    expect((await t.api.get('/api/app-badge')).data).toEqual({ unread: 2, total: 3, here: 2 });
     const me = (await t.api.get('/api/me')).data.user;
-    expect(t.app.services.pushBadge(me.id)).toBe(2);
+    expect(t.app.services.pushBadge(me.id)).toBe(3);
     expect(t.app.services.pushBadge('nobody')).toBe(0);
     // a second sub-account: the icon counts both, the bar the one on screen
     const second = (await t.api.post('/api/locations', { name: 'Zweite Firma' })).data;
     t.app.db.insert('contacts', { id: 'c-second', location_id: second.id, first_name: 'Zoe', last_name: 'Zwei', email: 'zoe@x.de', created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     t.app.db.insert('conversations', { id: 'conv-second', location_id: second.id, contact_id: 'c-second', unread: 3, last_message: 'Hi', last_message_at: new Date().toISOString(), created_at: new Date().toISOString() });
-    expect((await t.api.get('/api/app-badge')).data).toEqual({ unread: 5, total: 5, here: 2 });
-    expect((await t.api.get('/api/app-badge', { 'x-location-id': second.id })).data).toEqual({ unread: 5, total: 5, here: 3 });
+    expect((await t.api.get('/api/app-badge')).data).toEqual({ unread: 5, total: 6, here: 2 });
+    expect((await t.api.get('/api/app-badge', { 'x-location-id': second.id })).data).toEqual({ unread: 5, total: 6, here: 3 });
     t.app.db.run('DELETE FROM conversations WHERE id = ?', 'conv-second');
     // reading the conversation clears it
     const conv = (await t.api.get('/api/conversations')).data.find((x: any) => x.contact_id === c.id);
     await t.api.get(`/api/conversations/${conv.id}/messages`);
+    expect((await t.api.get('/api/app-badge')).data.total).toBe(1); // the new lead remains unread
+    await t.api.post('/api/push/notifications/read', { all: true });
     expect((await t.api.get('/api/app-badge')).data.total).toBe(0);
   });
 

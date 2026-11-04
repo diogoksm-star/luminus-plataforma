@@ -18,7 +18,8 @@ import { hiddenUser } from '../core/permissions.js';
 
 export const PUSH_KINDS: Record<string, { label: string; perm: string }> = {
   leads: { label: 'Novos Leads & Formulários', perm: 'contacts' },
-  calls: { label: 'Chamadas & Agendamentos', perm: 'conversations' },
+  calls: { label: 'Chamadas perdidas', perm: 'conversations' },
+  appointments: { label: 'Agendamentos', perm: 'calendars' },
   messages: { label: 'Novas Mensagens', perm: 'conversations' },
   uptime: { label: 'Status de Sites e Páginas', perm: 'dashboard' },
   tasks: { label: 'Tarefas (atribuídas, vencendo hoje)', perm: 'contacts' },
@@ -69,6 +70,7 @@ export const pushModule: Module = {
       CREATE TABLE push_task_seen (task_id TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (task_id, kind));
       `,
     ],
+    ['002-read', 'ALTER TABLE push_log ADD COLUMN read_at TEXT;'],
   ],
   register(app) {
     const { db, router } = app;
@@ -106,8 +108,39 @@ export const pushModule: Module = {
     };
     const mayAccess = (userId: string, locationId: string) => audience(locationId, '').includes(userId);
 
+    // One inbox across the subaccounts this person can still access.
+    const notificationItems = (userId: string): any[] => {
+      const pushes = db.all<any>("SELECT * FROM push_log WHERE user_id = ? AND tag NOT LIKE 'pm-%' ORDER BY created_at DESC LIMIT 300", userId)
+        .filter((n) => !n.location_id || audience(n.location_id, n.kind).includes(userId))
+        .map((n) => ({ ...n, id: `push:${n.id}`, link: n.url, task_id: null }));
+      const planning = db.all<any>("SELECT * FROM pm_notifications WHERE user_id = ? AND kind NOT IN ('lead', 'appointment', 'call_missed') ORDER BY created_at DESC LIMIT 300", userId)
+        .filter((n) => audience(n.location_id, 'tasks').includes(userId))
+        .map((n) => ({ ...n, id: `pm:${n.id}` }));
+      return [...pushes, ...planning].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((n) => {
+        const match = n.kind === 'leads' && /^\/app\/contacts\/([^/?]+)$/.exec(n.link);
+        const phone = match ? db.get('SELECT phone FROM contacts WHERE id = ? AND location_id = ?', match[1], n.location_id)?.phone : '';
+        const digits = String(phone ?? '').replace(/\D/g, '');
+        return { ...n, location_name: n.location_id ? app.location(n.location_id)?.name ?? '' : '', ...(digits ? { whatsapp_url: `https://wa.me/${digits}` } : {}) };
+      });
+    };
+    router.get('/api/push/notifications', 'user', (ctx) => {
+      const items = notificationItems(ctx.user!.id);
+      return { unread: items.filter((n) => !n.read_at).length, items: items.slice(0, 50) };
+    });
+    app.services.notificationUnread = (userId: string) => notificationItems(userId).filter((n) => !n.read_at && n.kind !== 'messages').length;
+    router.post('/api/push/notifications/read', 'user', (ctx) => {
+      const ids = Array.isArray(ctx.body?.ids) ? ctx.body.ids.map(String).slice(0, 200) : [];
+      for (const n of notificationItems(ctx.user!.id).filter((n) => !n.read_at && (ctx.body?.all === true || ids.includes(n.id)))) {
+        const [kind, nid] = n.id.split(':');
+        db.run(`UPDATE ${kind === 'pm' ? 'pm_notifications' : 'push_log'} SET read_at = ? WHERE id = ? AND user_id = ?`, now(), nid, ctx.user!.id);
+      }
+      return { ok: true };
+    });
+
     async function pushNotify(input: PushInput) {
-      const users = (input.userIds ?? (input.locationId ? audience(input.locationId, input.kind) : [])).filter((u) => input.kind === 'test' || prefsOf(u)[input.kind] !== false);
+      const users = [...new Set(input.userIds ?? (input.locationId ? audience(input.locationId, input.kind) : []))]
+        .filter((u) => !input.locationId || audience(input.locationId, input.kind).includes(u))
+        .filter((u) => input.kind === 'test' || prefsOf(u)[input.kind] !== false);
       const title = str(input.title, 'Titel').slice(0, 120) || 'Benachrichtigung';
       const body = String(input.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
       const url = String(input.url ?? '/app').startsWith('/') ? String(input.url ?? '/app') : '/app';
@@ -225,7 +258,7 @@ export const pushModule: Module = {
         customObj = typeof c.custom === 'string' ? JSON.parse(c.custom || '{}') : (c.custom ?? {});
       } catch {}
 
-      const faturamento = customObj.faturamento || customObj.faturamento_mensal || '';
+      const faturamento = customObj.allana_faturamento || customObj.faturamento || customObj.faturamento_mensal || '';
       const tags = Array.isArray(c.tags) ? c.tags.join(', ') : (typeof c.tags === 'string' && c.tags.startsWith('[') ? JSON.parse(c.tags).join(', ') : c.tags) || '';
 
       const parts = [
@@ -250,17 +283,6 @@ export const pushModule: Module = {
         actions: [{ action: 'open', title: 'Ver Lead', url }],
       });
 
-      const users = audience(e.locationId, 'contacts');
-      for (const uid of users) {
-        try {
-          db.run(
-            `INSERT INTO pm_notifications (id, location_id, user_id, kind, task_id, project_id, title, body, link, ref, read_at, created_at)
-             VALUES (?, ?, ?, 'lead', NULL, NULL, ?, ?, ?, ?, NULL, ?)
-             ON CONFLICT DO NOTHING`,
-            id(), e.locationId, uid, title, body, url, `lead:${c.id}`, now()
-          );
-        } catch {}
-      }
     });
 
     // --- Appointment booked (calendar, widget) ---
@@ -270,13 +292,13 @@ export const pushModule: Module = {
       const who = c ? ([c.first_name, c.last_name].filter(Boolean).join(' ') || c.name || c.email || c.phone) : 'Contato';
       const loc = app.location(e.locationId)?.name ?? 'Subconta';
       const title = `📅 Consulta/Call Agendada: ${who} · ${loc}`;
-      const when = a.start_at ? new Date(a.start_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Data a confirmar';
+      const when = a.start_at ? new Date(a.start_at).toLocaleString('pt-BR', { timeZone: app.location(e.locationId)?.timezone || 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : 'Data a confirmar';
       const body = `${a.title || 'Reunião/Call'} · ${when}`;
       const url = '/app/calendars';
 
       await fire({
         locationId: e.locationId,
-        kind: 'calls',
+        kind: 'appointments',
         title,
         body,
         url,
@@ -284,17 +306,6 @@ export const pushModule: Module = {
         urgency: 'high',
       });
 
-      const users = audience(e.locationId, 'conversations');
-      for (const uid of users) {
-        try {
-          db.run(
-            `INSERT INTO pm_notifications (id, location_id, user_id, kind, task_id, project_id, title, body, link, ref, read_at, created_at)
-             VALUES (?, ?, ?, 'appointment', NULL, NULL, ?, ?, ?, ?, NULL, ?)
-             ON CONFLICT DO NOTHING`,
-            id(), e.locationId, uid, title, body, url, `appt:${a.id ?? id()}`, now()
-          );
-        } catch {}
-      }
     });
 
     // --- Missed Call ---
@@ -315,17 +326,6 @@ export const pushModule: Module = {
         urgency: 'normal',
       });
 
-      const users = audience(e.locationId, 'conversations');
-      for (const uid of users) {
-        try {
-          db.run(
-            `INSERT INTO pm_notifications (id, location_id, user_id, kind, task_id, project_id, title, body, link, ref, read_at, created_at)
-             VALUES (?, ?, ?, 'call_missed', NULL, NULL, ?, ?, ?, ?, NULL, ?)
-             ON CONFLICT DO NOTHING`,
-            id(), e.locationId, uid, title, body, url, `call:${e.data.callId ?? id()}`, now()
-          );
-        } catch {}
-      }
     });
 
     app.events.on('message.inbound', (e) => {
@@ -389,8 +389,8 @@ export const pushModule: Module = {
     }
     app.afterWrite.push((ctx: Ctx, route, result: any) => {
       const isTask =
-        (route.method === 'POST' && (route.pattern === '/api/tasks' || route.pattern === '/api/pm/tasks')) ||
-        (route.method === 'PATCH' && (route.pattern === '/api/tasks/:id' || route.pattern === '/api/pm/tasks/:id'));
+        (route.method === 'POST' && (route.pattern === '/api/tasks')) ||
+        (route.method === 'PATCH' && (route.pattern === '/api/tasks/:id'));
       if (isTask && result && typeof result === 'object' && result.id) taskAssigned(ctx.locationId || result.location_id, result, ctx.user?.id);
     });
 

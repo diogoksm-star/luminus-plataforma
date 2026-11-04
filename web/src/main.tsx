@@ -480,7 +480,7 @@ function Shell({ session, children }: { session: Session; children: ReactNode })
             <SearchIcon size={14} /> {t('Springen')} <kbd>{t(modKey(navigator.platform ?? '', navigator.userAgent))} K</kbd>
           </button>
           <div className="topbar-actions">
-            {can(session, 'contacts') && <PmTopbar />}
+            <PmTopbar />
             <Deferred>
               <PresenceBar nav={nav} />
               <HistoryButton />

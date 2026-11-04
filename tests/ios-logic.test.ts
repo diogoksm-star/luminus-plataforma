@@ -305,6 +305,10 @@ describe('bottom bar', () => {
     ['settings', 'settings', 'Einstellungen', 'settings'],
   ] as const;
   const all = () => true;
+  it('prioritizes operations and the sales pipeline on the luminus mobile bar', () => {
+    const operations = [...menu, ['pm', 'tasks', 'Projekte', 'contacts'], ['opportunities', 'contacts', 'Deals', 'opportunities']];
+    expect(pickTabs(operations, all, 'dashboard').map((tab) => tab.route)).toEqual(['dashboard', 'pm', 'opportunities', 'conversations']);
+  });
   it('shows the four most used areas with short names', () => {
     expect(pickTabs(menu as never, all, 'dashboard').map((t) => [t.route, t.label])).toEqual([['dashboard', 'Start'], ['conversations', 'Nachrichten'], ['contacts', 'Kontakte'], ['tasks', 'Aufgaben']]);
   });

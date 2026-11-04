@@ -407,7 +407,7 @@ export function notifyUser(app: App, n: NotifyInput): boolean {
   if (!n.quiet) {
     // The primary assignee's "new task" push comes from the push module itself – mark it so it does not repeat.
     if (n.kind === 'assigned' && n.taskId) app.db.run('INSERT OR IGNORE INTO push_task_seen (task_id, kind, at) VALUES (?, ?, ?)', n.taskId, `assigned:${n.userId}`, now());
-    void Promise.resolve(app.services.pushNotify?.({ locationId: n.locationId, userIds: [n.userId], kind: 'tasks', title: row.title, body: row.body, url: link, tag: `pm-${n.taskId ?? n.projectId ?? n.kind}` })).catch((e) => console.error('[pm] push', (e as Error).message));
+    void Promise.resolve(app.services.pushNotify?.({ locationId: n.locationId, userIds: [n.userId], kind: 'tasks', title: `${row.title} · ${app.location(n.locationId)?.name ?? ''}`, body: row.body, url: link, tag: `pm-${n.taskId ?? n.projectId ?? n.kind}` })).catch((e) => console.error('[pm] push', (e as Error).message));
   }
   app.services.mobileFeed?.({ locationId: n.locationId, type: `pm_${n.kind}`, area: '', userId: n.userId, title: row.title, body: row.body, link, ref: n.ref ?? `pm:${row.id}` });
   return true;

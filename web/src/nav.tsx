@@ -175,8 +175,10 @@ export function MobileSubaccountPicker() {
   useEffect(() => {
     if (!show) return;
     const off = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setShow(false);
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setShow(false); ref.current?.querySelector('button')?.focus(); } };
     document.addEventListener('mousedown', off);
-    return () => document.removeEventListener('mousedown', off);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', escape); };
   }, [show]);
 
   if (!session.locations || session.locations.length <= 1) return null;

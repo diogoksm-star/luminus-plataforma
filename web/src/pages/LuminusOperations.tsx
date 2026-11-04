@@ -175,7 +175,7 @@ function NewOperationsTask({ data, project, person, onClose, onCreated }: { data
       await onCreated();
     } catch (cause) { setError(serverText(cause instanceof Error ? cause.message : 'Não foi possível criar a tarefa.')); } finally { setBusy(false); }
   };
-  return <Modal title="Nova tarefa" onClose={onClose}><form onSubmit={event => void submit(event)}>
+  return <Modal className="pm-task-modal" title="Nova tarefa" onClose={onClose}><form onSubmit={event => void submit(event)}>
     <Field label="O que precisa ser feito?"><Input value={title} onChange={setTitle} required autoFocus maxLength={300} /></Field>
     <Field label="Cliente ou projeto"><Select value={projectId} onChange={setProjectId} options={[["", "Selecione um projeto"], ...data.projects.map(item => [item.id, item.name] as [string, string])]} /></Field>
     <Field label="Responsável"><Select value={owner} onChange={setOwner} options={[["", "Definir depois"], ...data.config.people.map(item => [item.name, item.name] as [string, string])]} /></Field>

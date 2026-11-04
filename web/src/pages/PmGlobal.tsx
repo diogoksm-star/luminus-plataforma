@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ago } from '../api';
 import { Icon } from '../icons';
 import { Link, act, navigate } from '../ui';
 import { Pop, fmtHMS, useTick } from './PmKit';
 import { useT } from '../i18n';
-import { useSession } from '../session';
+import { can, useSession } from '../session';
 
 /** Topbar of the app: the running timer (wherever it was started) and the planner's notifications. */
 
@@ -25,11 +25,13 @@ interface Note {
   task_id: string | null;
   location_id?: string;
   link?: string;
+  location_name?: string;
+  whatsapp_url?: string;
   read_at: string | null;
   created_at: string;
 }
 
-const ICONS: Record<string, string> = { lead: 'contact', appointment: 'calendars', call: 'phone', call_missed: 'phone', mention: 'chat', assigned: 'contact', due: 'schedule', overdue: 'flag', comment: 'chat', status: 'ok', timer: 'wait', timesheet: 'schedule', watch: 'opened', budget: 'price', approval: 'shield' };
+const ICONS: Record<string, string> = { leads: 'contact', appointments: 'calendars', messages: 'chat', lead: 'contact', appointment: 'calendars', call: 'phone', call_missed: 'phone', mention: 'chat', assigned: 'contact', due: 'schedule', overdue: 'flag', comment: 'chat', status: 'ok', timer: 'wait', timesheet: 'schedule', watch: 'opened', budget: 'price', approval: 'shield' };
 
 function Clock({ since }: { since: string }) {
   useTick(1000);
@@ -88,21 +90,17 @@ function Bell() {
   const t = useT('shell');
   const session = useSession();
   const [data, setData] = useState<{ unread: number; items: Note[] }>({ unread: 0, items: [] });
-  const load = () => api.get<{ unread: number; items: Note[] }>('/api/pm/notifications?limit=20').then(setData, () => undefined);
-  const first = useRef(true);
+  const load = () => api.get<{ unread: number; items: Note[] }>('/api/push/notifications').then(setData, () => undefined);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      void load();
-    }
-    const t = setInterval(() => document.visibilityState === 'visible' && void load(), 60_000);
+    void load();
+    const t = setInterval(() => document.visibilityState === 'visible' && void load(), 15_000);
     const on = () => void load();
     window.addEventListener('focus', on);
     return () => {
       clearInterval(t);
       window.removeEventListener('focus', on);
     };
-  }, []);
+  }, [session.locationId]);
   return (
     <Pop
       label={data.unread ? t.plural(data.unread, { one: '{n} ungelesene Benachrichtigung', other: '{n} ungelesene Benachrichtigungen' }) : t('Benachrichtigungen')}
@@ -124,7 +122,8 @@ function Bell() {
                 type="button"
                 className="btn small ghost"
                 onClick={async () => {
-                  if (await act(() => api.post('/api/pm/notifications/read', { all: true }))) void load();
+                  if (await act(() => api.post('/api/push/notifications/read', { all: true }))) void load();
+                  window.dispatchEvent(new Event('pghl:badge'));
                 }}
               >
                 {t('Alle gelesen')}
@@ -132,14 +131,15 @@ function Bell() {
             )}
           </div>
           {data.items.map((n) => (
+            <div key={n.id} className="pm-note-wrap">
             <button
-              key={n.id}
               type="button"
               className={`pm-note-item${n.read_at ? '' : ' unread'}`}
               onClick={async () => {
-                if (!n.read_at) await api.post('/api/pm/notifications/read', { ids: [n.id] }).catch(() => undefined);
+                if (!n.read_at) await api.post('/api/push/notifications/read', { ids: [n.id] }).catch(() => undefined);
                 close();
                 void load();
+                window.dispatchEvent(new Event('pghl:badge'));
                 const targetPage = n.task_id ? `pm/task/${n.task_id}` : n.link?.startsWith('/app/') ? n.link.slice(5) : n.link ?? 'pm';
                 if (n.location_id && n.location_id !== session.locationId) {
                   session.switchLocation(n.location_id, targetPage);
@@ -151,12 +151,16 @@ function Bell() {
               <Icon name={(ICONS[n.kind] ?? 'notify') as any} size={15} />
               <span className="grow">
                 <strong>{n.title}</strong>
+                {n.location_name && <span className="muted small">{n.location_name}</span>}
                 {n.body && <span className="muted small">{n.body}</span>}
                 <span className="muted small">{ago(n.created_at)}</span>
               </span>
             </button>
+            {n.whatsapp_url && <a className="btn secondary small pm-note-whatsapp" href={n.whatsapp_url} target="_blank" rel="noreferrer">Abrir WhatsApp</a>}
+            </div>
           ))}
           {!data.items.length && <p className="muted small" style={{ padding: 12 }}>{t('Nichts Neues. Hier erscheinen Erwähnungen, Zuweisungen und Fristen.')}</p>}
+          <button type="button" className="btn secondary small" onClick={() => { close(); navigate('settings/account'); }}>Configurar notificações no celular</button>
         </div>
       )}
     </Pop>
@@ -164,9 +168,10 @@ function Bell() {
 }
 
 export function PmTopbar() {
+  const session = useSession();
   return (
     <>
-      <TimerChip />
+      {can(session, 'contacts') && <TimerChip />}
       <Bell />
     </>
   );
