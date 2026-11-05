@@ -39,22 +39,48 @@ export interface PushCopy {
 export function pushCopy(step: PushStep, ios: boolean): PushCopy {
   switch (step) {
     case 'needs-install':
-      return { title: 'Erst zum Home-Bildschirm hinzufügen', text: 'iPhone und iPad schicken Mitteilungen nur an Apps vom Home-Bildschirm: Teilen → „Zum Home-Bildschirm“, die App von dort öffnen und hier „Mitteilungen aktivieren“ tippen.', button: '' };
+      return {
+        title: 'Adicione à Tela de Início no iPhone',
+        text: 'No iPhone e iPad, a Apple exige que o app seja adicionado à Tela de Início para liberar notificações push: toque em Compartilhar (⎋) na barra do Safari → "Adicionar à Tela de Início", abra o aplicativo por lá e ative as notificações.',
+        button: '',
+      };
     case 'ios-too-old':
-      return { title: 'Dafür braucht es iOS 16.4 oder neuer', text: 'Mitteilungen von Web-Apps gibt es auf iPhone und iPad ab iOS/iPadOS 16.4. Die App läuft auch ohne – Nachrichten siehst du dann beim Öffnen.', button: '' };
+      return {
+        title: 'Requer iOS 16.4 ou mais recente',
+        text: 'Notificações push em Web Apps no iPhone exigem iOS 16.4 ou superior. Atualize seu sistema para receber alertas na tela de bloqueio.',
+        button: '',
+      };
     case 'unsupported':
-      return { title: 'Dieser Browser kann das nicht', text: 'Dieser Browser unterstützt keine Push-Mitteilungen. Chrome, Edge, Firefox und Safari (installiert) können es.', button: '' };
+      return {
+        title: 'Navegador não suporta Push',
+        text: 'Este navegador não oferece suporte à API Push. Utilize Safari (instalado), Chrome, Edge ou Firefox.',
+        button: '',
+      };
     case 'blocked':
       return {
-        title: 'Mitteilungen sind blockiert',
-        text: ios ? 'Öffne die iOS-Einstellungen → Mitteilungen → diese App und erlaube Mitteilungen. Danach hier erneut öffnen.' : 'Erlaube Mitteilungen in den Website-Einstellungen des Browsers (Schloss-Symbol neben der Adresse).',
+        title: 'Notificações bloqueadas nas permissões',
+        text: ios
+          ? 'Abra Ajustes do iPhone → Notificações → procure este app e ative Permitir Notificações. Depois retorne aqui.'
+          : 'Permita as notificações nas configurações do navegador (ícone de cadeado ao lado do endereço).',
         button: '',
       };
     case 'ready':
-      return { title: 'Mitteilungen aktivieren', text: 'Neue Nachrichten, Aufgaben und Zahlungen melden sich auf diesem Gerät – auch bei geschlossener App. Auf dem App-Symbol zeigt eine Zahl, was ungelesen ist.', button: 'Mitteilungen aktivieren' };
+      return {
+        title: 'Ativar Notificações neste aparelho',
+        text: 'Receba alertas instantâneos de novos leads, mensagens de clientes, tarefas atribuídas e roteiros aprovados — direto na tela de bloqueio.',
+        button: '🔔 Ativar Notificações Push',
+      };
     case 'reconnect':
-      return { title: 'Gerät neu verbinden', text: 'Mitteilungen sind erlaubt, aber dieses Gerät ist bei HyperLevel nicht (mehr) angemeldet – das passiert nach einem Update von iOS oder wenn du dich mit einem anderen Konto angemeldet hast.', button: 'Gerät verbinden' };
+      return {
+        title: 'Reconectar notificações do dispositivo',
+        text: 'As notificações estão autorizadas no aparelho, mas a conexão precisa ser renovada. Toque abaixo para reconectar.',
+        button: 'Reconectar Notificações',
+      };
     case 'on':
-      return { title: 'Mitteilungen sind an', text: 'Dieses Gerät bekommt Mitteilungen. Mit „Test senden“ siehst du, wie sie aussehen.', button: '' };
+      return {
+        title: 'Notificações Ativas neste aparelho',
+        text: 'Este dispositivo está configurado e pronto para receber notificações push em tempo real.',
+        button: '',
+      };
   }
 }

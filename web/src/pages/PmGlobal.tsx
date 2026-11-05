@@ -114,18 +114,32 @@ function Bell() {
         <div className="pm-notes" data-tour="pm-notifications">
           <div className="pm-notes-head">
             <strong>Notificações</strong>
-            {data.unread > 0 && (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <button
                 type="button"
                 className="btn small ghost"
+                title="Disparar notificação de teste"
                 onClick={async () => {
-                  if (await act(() => api.post('/api/push/notifications/read', { all: true }))) void load();
+                  await api.post('/api/push/test');
+                  void load();
                   window.dispatchEvent(new Event('pghl:badge'));
                 }}
               >
-                Marcar todas como lidas
+                Testar
               </button>
-            )}
+              {data.unread > 0 && (
+                <button
+                  type="button"
+                  className="btn small ghost"
+                  onClick={async () => {
+                    if (await act(() => api.post('/api/push/notifications/read', { all: true }))) void load();
+                    window.dispatchEvent(new Event('pghl:badge'));
+                  }}
+                >
+                  Marcar lidas
+                </button>
+              )}
+            </div>
           </div>
           {data.items.map((n) => (
             <div key={n.id} className="pm-note-wrap">
@@ -157,7 +171,7 @@ function Bell() {
             </div>
           ))}
           {!data.items.length && <p className="muted small" style={{ padding: 12 }}>Nenhuma nova notificação por aqui. Menções, atribuições e prazos aparecerão neste painel.</p>}
-          <button type="button" className="btn secondary small" onClick={() => { close(); navigate('notifications'); }}>Configurar notificações no celular</button>
+          <button type="button" className="btn secondary small" style={{ margin: '8px 12px 12px', width: 'calc(100% - 24px)', fontWeight: 600 }} onClick={() => { close(); navigate('notifications'); }}>⚙️ Configurar notificações no celular (Push)</button>
         </div>
       )}
     </Pop>

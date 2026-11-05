@@ -332,16 +332,34 @@ export const socialApprovalModule: Module = {
       if (!a) return reviewPage(ctx.params.token, l, 'Material não encontrado.');
       const decision = String(ctx.body?.decision ?? '') as Status;
       if (!['approved', 'changes', 'rejected'].includes(decision)) return reviewPage(ctx.params.token, l, 'Por favor, selecione uma decisão.');
-      if (a.status !== 'pending' && a.status !== 'changes') return reviewPage(ctx.params.token, l, 'Este item já foi decidido anteriormente (schon entschieden).');
+      if (a.status !== 'pending' && a.status !== 'changes') return reviewPage(ctx.params.token, l, 'Este item já foi decidido anteriormente.');
       const note = String(ctx.body?.note ?? '').trim().slice(0, 1000);
       db.run('UPDATE social_approvals SET status = ?, note = ?, decided_at = ?, updated_at = ? WHERE id = ?', decision, note, now(), now(), a.id);
       app.events.emit(l.location_id, 'social.approval', { approvalId: a.id, decision, note });
       if (decision === 'approved') await schedule({ ...a, status: 'approved' });
+
+      // Notificar a equipe imediatamente sobre a aprovação ou pedido de ajuste
+      const locName = app.location(l.location_id)?.name ?? '';
+      const decisionTitle = decision === 'approved'
+        ? `✓ Roteiro Aprovado pelo Cliente: ${a.title || 'Conteúdo'}`
+        : decision === 'changes'
+        ? `⚠️ Ajustes Solicitados no Roteiro: ${a.title || 'Conteúdo'}`
+        : `✕ Roteiro Recusado: ${a.title || 'Conteúdo'}`;
+      const decisionBody = note ? `Feedback do cliente: "${note}"` : `Decisão registrada em ${locName}.`;
+
+      void Promise.resolve(app.services.pushNotify?.({
+        locationId: l.location_id,
+        kind: 'tasks',
+        title: `${decisionTitle}${locName ? ` · ${locName}` : ''}`,
+        body: decisionBody,
+        url: '/app/approvals',
+        tag: `approval-${a.id}`
+      })).catch(() => undefined);
       return reviewPage(
         ctx.params.token,
         l,
         decision === 'approved'
-          ? '✓ Material aprovado com sucesso! Já notificamos a equipe de produção (freigegeben).'
+          ? '✓ Material aprovado com sucesso! Já notificamos a equipe de produção.'
           : decision === 'changes'
           ? 'Anotado! Recebemos sua solicitação de ajuste e a equipe já vai revisar.'
           : 'Material marcado como recusado.'

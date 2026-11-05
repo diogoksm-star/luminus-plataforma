@@ -315,4 +315,17 @@ canvas, .cv-wrap { touch-action: none; }
   .pm-task-modal .btn, .pm-task-modal select, .pm-task-modal input:not([type='checkbox']) { min-height: 44px; }
   .pm-task-title { min-width: 0; }
   .lum-operations .btn, .lum-operations select, .lum-operations input:not([type='checkbox']) { min-height: 44px; }
+  :root .pm-pop:has(.pm-notes) {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    top: calc(58px + var(--sat, 0px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    width: auto !important;
+    max-height: min(75dvh, 520px) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45) !important;
+    border: 1px solid var(--line) !important;
+    z-index: 100 !important;
+  }
 }

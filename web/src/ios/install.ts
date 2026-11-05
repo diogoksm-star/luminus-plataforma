@@ -52,7 +52,7 @@ export function installOffer(env: InstallEnv, state: InstallState, now: number):
 
 /** The steps, as words (the sheet draws the share icon next to the first). `ipad`: the share button sits at the top there. */
 export function installSteps(method: InstallMethod, ipad: boolean): string[] {
-  if (method === 'in-app') return ['Öffne diese Seite in Safari (Link kopieren oder „In Safari öffnen“ im Menü dieser App).', 'Danach: Teilen → „Zum Home-Bildschirm“.'];
-  const share = method === 'safari' ? (ipad ? 'Tippe oben rechts auf Teilen (Quadrat mit Pfeil nach oben).' : 'Tippe unten auf Teilen (Quadrat mit Pfeil nach oben). Fehlt es, steht es unter ⋯.') : 'Tippe im Browser auf Teilen (Quadrat mit Pfeil nach oben) oder ⋯.';
-  return [share, 'Wische nach unten und wähle „Zum Home-Bildschirm“.', 'Lass „Als Web-App öffnen“ eingeschaltet und tippe auf „Hinzufügen“.', 'Öffne die App künftig vom Home-Bildschirm – nur dort gibt es Mitteilungen und Badge.'];
+  if (method === 'in-app') return ['Abra esta página no Safari (copie o link ou toque em "Abrir no Safari").', 'Depois: Compartilhar → "Adicionar à Tela de Início".'];
+  const share = method === 'safari' ? (ipad ? 'Toque no ícone de Compartilhar no canto superior direito (quadrado com seta).' : 'Toque no ícone de Compartilhar na barra inferior do Safari (quadrado com seta ⎋).') : 'Toque no botão Compartilhar do navegador ou no menu de 3 pontinhos.';
+  return [share, 'Role para baixo e selecione "Adicionar à Tela de Início".', 'Mantenha "Abrir como App" e toque em "Adicionar" no topo direito.', 'Abra a plataforma pelo novo ícone na tela de início para ativar as notificações push.'];
 }

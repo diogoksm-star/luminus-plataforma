@@ -16,7 +16,7 @@ export function TabBar({ entries, visible, cur, onMore }: { entries: (readonly u
   const unread = useUnread();
   const tabs = pickTabs(entries, visible, cur);
   return (
-    <nav className="tabbar" aria-label={t('Hauptmenü')} data-tour="tabbar">
+    <nav className="tabbar" aria-label="Menu principal" data-tour="tabbar">
       {tabs.map((tab) => (
         <a
           key={tab.route}
@@ -37,11 +37,11 @@ export function TabBar({ entries, visible, cur, onMore }: { entries: (readonly u
           <span className="tab-label">{t(tab.label)}</span>
         </a>
       ))}
-      <button type="button" className="tab" onClick={onMore} aria-label={t('Mehr: ganzes Menü')} data-tour="tabbar-more">
+      <button type="button" className="tab" onClick={onMore} aria-label="Mais opções: menu completo" data-tour="tabbar-more">
         <span className="tab-ico">
           <Menu size={22} />
         </span>
-        <span className="tab-label">{t('Mehr')}</span>
+        <span className="tab-label">'Mais'</span>
       </button>
     </nav>
   );

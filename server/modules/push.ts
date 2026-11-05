@@ -228,13 +228,35 @@ export const pushModule: Module = {
       return cur;
     });
     router.post('/api/push/test', 'user', async (ctx) => {
-      if (!db.get('SELECT id FROM push_subscriptions WHERE user_id = ?', ctx.user!.id)) throw bad('Benachrichtigungen sind noch auf keinem Gerät eingeschaltet');
-      const r = await pushNotify({ userIds: [ctx.user!.id], kind: 'test', title: 'Test-Benachrichtigung', body: 'So sehen Benachrichtigungen auf diesem Gerät aus.', url: '/app/settings/account', tag: 'test' });
-      if (!r.sent) {
-        const err = db.get(`SELECT last_error FROM push_subscriptions WHERE user_id = ? AND last_error != '' ORDER BY created_at DESC`, ctx.user!.id)?.last_error;
-        throw bad(`Senden fehlgeschlagen${err ? `: ${err}` : ' – bitte Benachrichtigungen auf dem Gerät neu einschalten'}`);
+      const hasSub = db.get('SELECT id FROM push_subscriptions WHERE user_id = ?', ctx.user!.id);
+      const testLoc = ctx.locationId || db.get<{ location_id: string }>('SELECT location_id FROM location_users WHERE user_id = ? LIMIT 1', ctx.user!.id)?.location_id;
+      if (testLoc) {
+        db.run(
+          'INSERT INTO pm_notifications (id, location_id, user_id, kind, title, body, link, ref, read_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+          id(), testLoc, ctx.user!.id, 'mention',
+          '🔔 Teste de Notificação Luminus',
+          'Suas notificações estão configuradas e prontas para alertar novos leads, roteiros e tarefas!',
+          '/app/notifications',
+          `test:${now()}`,
+          now()
+        );
       }
-      return r;
+      if (!hasSub) {
+        return { ok: true, inApp: true, sent: 0, message: 'Notificação interna gerada no sino! Para receber alertas na tela de bloqueio com o app fechado, ative as Notificações Push abaixo.' };
+      }
+      const r = await pushNotify({
+        userIds: [ctx.user!.id],
+        kind: 'test',
+        title: '🔔 Teste de Notificação Luminus',
+        body: 'Suas notificações em tempo real estão ativas e funcionando perfeitamente!',
+        url: '/app/notifications',
+        tag: 'test'
+      });
+      if (!r.sent) {
+        const err = db.get<{ last_error: string }>(`SELECT last_error FROM push_subscriptions WHERE user_id = ? AND last_error != '' ORDER BY created_at DESC`, ctx.user!.id)?.last_error;
+        throw bad(`Falha ao disparar o push${err ? `: ${err}` : ' — por favor ative novamente as notificações neste aparelho'}`);
+      }
+      return { ...r, ok: true };
     });
     /** The service worker asks here when a push arrived without readable content. */
     router.get('/api/push/latest', 'user', (ctx) => db.get('SELECT title, body, url, tag, kind, location_id, created_at FROM push_log WHERE user_id = ? ORDER BY created_at DESC LIMIT 1', ctx.user!.id) ?? {});

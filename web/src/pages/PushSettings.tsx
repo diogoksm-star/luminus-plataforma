@@ -1,3 +1,4 @@
+// luminus-native-pt: central de notificacoes e push mobile
 import { useEffect, useState } from 'react';
 import { api, dt } from '../api';
 import { Icon } from '../icons';
@@ -5,131 +6,275 @@ import { openInstallGuide } from '../ios/InstallSheet';
 import { isIosDevice } from '../ios/platform';
 import { pushCopy, pushStep } from '../ios/push-flow';
 import { deviceSubscription, disablePush, enablePush, isStandalone, promptInstall, pushSupported, useInstallPrompt } from '../pwa';
-import { Badge, Check, Spinner, act, toast, toastError, useLoad } from '../ui';
-import { tr, useT } from '../i18n';
-
-const ts = tr('settings');
+import { Badge, Spinner, act, toast, toastError, useLoad } from '../ui';
 
 const deviceLabel = (ua: string) => {
-  if (!ua) return ts('Unbekanntes Gerät');
-  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ts('Gerät');
-  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ts('Browser');
-  return ts('{browser} auf {os}', { browser: br, os });
+  if (!ua) return 'Dispositivo desconhecido';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Dispositivo';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Navegador';
+  return `${br} no ${os}`;
 };
 
-/** Einstellungen → Mein Konto: push notifications on this device, what triggers them, other devices. */
+const PUSH_KIND_LABELS: Record<string, { title: string; desc: string }> = {
+  leads: { title: 'Novos Leads & Formulários', desc: 'Alertas instantâneos quando um novo contato preenche formulários no site ou funil.' },
+  approvals: { title: 'Aprovações de Roteiros & Vídeos', desc: 'Notificação imediata quando o cliente aprova ou solicita ajustes em materiais.' },
+  messages: { title: 'Mensagens de Clientes & WhatsApp', desc: 'Avisos de novas mensagens na caixa de entrada e atendimentos.' },
+  tasks: { title: 'Tarefas & Prazos', desc: 'Tarefas atribuídas a você ou com entrega prevista para o dia.' },
+  appointments: { title: 'Agendamentos & Reuniões', desc: 'Novos agendamentos marcados, remarcados ou cancelados na agenda.' },
+  payments: { title: 'Pagamentos & Vendas', desc: 'Confirmação de recebimento de faturas e assinaturas de contratos.' },
+  uptime: { title: 'Status de Sites & Domínios', desc: 'Alertas imediatos caso um site ou domínio fique instável.' },
+  feedback: { title: 'Feedback & Chamados', desc: 'Notificações da equipe e tickets internos de suporte.' },
+  canvas: { title: 'Canvas & Menções', desc: 'Menções @você em quadros de planejamento e notas colaborativas.' },
+};
+
+/** Central de Notificações Mobile & Desktop */
 export function PushSettings() {
-  const t = useT('settings');
   const st = useLoad(() => api.get<any>('/api/push'), []);
   const [sub, setSub] = useState<PushSubscription | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const install = useInstallPrompt();
+
   useEffect(() => {
     deviceSubscription().then(setSub, () => setSub(null));
   }, []);
+
   if (!st.data || sub === undefined) return <Spinner />;
+
   const devices: any[] = st.data.devices ?? [];
   const on = !!sub && devices.some((d) => d.endpoint === sub.endpoint);
   const supported = pushSupported();
-  // Where this device is on the way to notifications (on iPhone/iPad: install first, then an explicit tap – web/src/ios/push-flow.ts).
   const nav = navigator as Navigator & { standalone?: boolean };
-  const step = pushStep({ nav, standalone: isStandalone(), hasPushApi: supported, permission: supported ? Notification.permission : 'unsupported', subscribed: on });
-  const copy = pushCopy(step, isIosDevice(nav));
+  const ios = isIosDevice(nav);
+  const standalone = isStandalone();
+
+  const step = pushStep({
+    nav,
+    standalone,
+    hasPushApi: supported,
+    permission: supported ? Notification.permission : 'unsupported',
+    subscribed: on,
+  });
+  const copy = pushCopy(step, ios);
 
   const toggle = async (want: boolean) => {
     setBusy(true);
     try {
       if (want) {
         setSub(await enablePush());
-        toast(t('Benachrichtigungen sind an'));
+        toast('Notificações ativadas com sucesso neste aparelho!');
       } else {
         await disablePush();
         setSub(null);
-        toast(t('Benachrichtigungen sind aus'));
+        toast('Notificações desativadas para este aparelho.');
       }
       await st.reload();
+      window.dispatchEvent(new Event('pghl:badge'));
     } catch (e) {
       toastError(e);
     } finally {
       setBusy(false);
     }
   };
+
   const setPref = async (k: string, v: boolean) => {
     const prefs = await act(() => api.put('/api/push/prefs', { [k]: v }));
     if (prefs) st.setData({ ...st.data, prefs });
   };
 
+  const handleTest = async () => {
+    setTesting(true);
+    try {
+      const res = await api.post<any>('/api/push/test');
+      if (res?.message) {
+        toast(res.message);
+      } else {
+        toast('Notificação de teste enviada com sucesso! Verifique a tela de bloqueio e o sino.');
+      }
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new Event('pghl:badge'));
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setTesting(false);
+    }
+  };
+
   return (
-    <>
-      <h2 data-tour="account-push">
-        <Icon name="notify" /> {t('Benachrichtigungen')} {on ? <Badge tone="green">{t('an')}</Badge> : <Badge>{t('aus')}</Badge>}
-      </h2>
-      {step !== 'on' && (
-        // the texts of ios/push-flow.ts are German message ids of the settings catalog
-        <div className="push-step" data-tour="push-step" data-step={step}>
-          <strong>{t(copy.title)}</strong>
-          <p className={step === 'blocked' ? 'small' : 'muted'} style={step === 'blocked' ? { color: 'var(--red)' } : undefined}>
-            {t(copy.text)}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Cabeçalho */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, margin: 0, fontSize: 20 }}>
+            <Icon name="notify" size={22} /> Notificações no Celular & Desktop
+          </h2>
+          <p className="muted small" style={{ margin: '4px 0 0' }}>
+            Receba alertas de leads, aprovações de roteiros e prazos em tempo real.
           </p>
-          {copy.button && (
-            // The permission may only be asked from a tap (iOS): the click handler's first await is Notification.requestPermission().
-            <button className="btn push-enable" data-tour="push-enable" disabled={busy} onClick={() => void toggle(true)}>
-              <Icon name="notify" /> {t(copy.button)}
-            </button>
-          )}
-          {step === 'needs-install' && (
-            <button className="btn secondary" onClick={openInstallGuide}>
-              {t('Anleitung zeigen')}
-            </button>
+        </div>
+        <div>
+          {on ? (
+            <span style={{ fontSize: 13 }}><Badge tone="green">✓ Push Ativo neste aparelho</Badge></span>
+          ) : (
+            <span style={{ fontSize: 13 }}><Badge tone="yellow">Push Desativado</Badge></span>
           )}
         </div>
-      )}
-      {step === 'on' && (
-        <>
-          <Check checked={on} onChange={(v) => !busy && void toggle(v)} label={t('Benachrichtigungen auf diesem Gerät')} />
-          <p className="muted small" style={{ marginBottom: 4 }}>
-            {t('Benachrichtigen bei (gilt für alle deine Geräte):')}
-          </p>
-          <div className="push-kinds">
-            {/* the server's labels (Neue Nachrichten …) are message ids too */}
-            {Object.entries(st.data.kinds as Record<string, string>).map(([k, label]) => (
-              <Check key={k} checked={st.data.prefs[k] !== false} onChange={(v) => setPref(k, v)} label={t(label)} />
-            ))}
-          </div>
-          <button className="btn small secondary" disabled={!on || busy} onClick={() => act(() => api.post('/api/push/test'), t('Test gesendet – kommt gleich an'))}>
-            {t('Test-Benachrichtigung senden')}
-          </button>
-        </>
-      )}
-      {devices.filter((d) => d.endpoint !== sub?.endpoint).length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          <div className="muted small">{t('Weitere Geräte mit Benachrichtigungen')}</div>
-          {devices
-            .filter((d) => d.endpoint !== sub?.endpoint)
-            .map((d) => (
-              <div key={d.id} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-                <div>
-                  {deviceLabel(d.user_agent)}
-                  <div className="muted small">
-                    {t('seit {date}', { date: dt(d.created_at) })}
-                    {d.last_ok_at ? ` · ${t('zuletzt zugestellt {date}', { date: dt(d.last_ok_at) })}` : ''}
-                    {d.last_error ? ` · ${t('Fehler: {error}', { error: d.last_error })}` : ''}
-                  </div>
-                </div>
-                <button className="btn small ghost" onClick={async () => (await act(() => api.del(`/api/push/devices/${d.id}`), t('Entfernt'))) && st.reload()}>
-                  {t('Entfernen')}
-                </button>
-              </div>
-            ))}
+      </div>
+
+      {/* Cartão de Status do Dispositivo */}
+      <div
+        className="push-step"
+        style={{
+          border: on ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--line)',
+          background: on ? 'rgba(16, 185, 129, 0.05)' : 'var(--panel)',
+          borderRadius: 14,
+          padding: 16,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <strong style={{ fontSize: 16 }}>{copy.title}</strong>
         </div>
-      )}
-      {install && (
-        <p style={{ marginTop: 12 }}>
-          <button className="btn small" onClick={() => void promptInstall()}>
-            <Icon name="install" /> {t('App installieren')}
-          </button>
+        <p className="muted" style={{ margin: '0 0 12px', fontSize: 14, lineHeight: 1.5 }}>
+          {copy.text}
         </p>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          {copy.button && (
+            <button
+              type="button"
+              className="btn push-enable"
+              disabled={busy}
+              style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
+              onClick={() => void toggle(true)}
+            >
+              <Icon name="notify" /> {copy.button}
+            </button>
+          )}
+
+          {step === 'needs-install' && (
+            <button type="button" className="btn" style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }} onClick={openInstallGuide}>
+              📱 Ver Como Adicionar à Tela de Início (Passo a Passo)
+            </button>
+          )}
+
+          {on && (
+            <button type="button" className="btn secondary small" disabled={busy} onClick={() => void toggle(false)}>
+              Desativar notificações neste aparelho
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={testing}
+            style={{ fontWeight: 600 }}
+            onClick={handleTest}
+          >
+            {testing ? 'Disparando teste...' : '🚀 Testar Notificação Agora'}
+          </button>
+        </div>
+      </div>
+
+      {/* Guia Rápido Mobile para iPhone e Android */}
+      <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 14, padding: '14px 16px' }}>
+        <strong style={{ fontSize: 14, display: 'block', marginBottom: 6 }}>💡 Como funciona no celular:</strong>
+        <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted, #94a3b8)' }}>
+          <li><strong>No iPhone (iOS):</strong> A Apple exige que a plataforma seja adicionada à Tela de Início (Safari → Compartilhar ⎋ → "Adicionar à Tela de Início"). Abra o app pelo ícone criado e ative as notificações.</li>
+          <li><strong>No Android:</strong> Funciona direto no Chrome ou instalando o aplicativo Web. Basta tocar no botão "Ativar Notificações" e permitir no navegador.</li>
+          <li><strong>Notificações no Sino:</strong> Mesmo sem push no celular, todas as novidades aparecem instantaneamente no sino 🔔 no topo da tela.</li>
+        </ul>
+      </div>
+
+      {/* Tipos de Alerta */}
+      <div>
+        <h3 style={{ fontSize: 16, margin: '10px 0 12px' }}>O que você deseja receber:</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {Object.entries(PUSH_KIND_LABELS).map(([k, meta]) => (
+            <label
+              key={k}
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 12,
+                padding: '10px 14px',
+                borderRadius: 10,
+                border: '1px solid var(--line)',
+                background: 'var(--panel)',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={st.data.prefs[k] !== false}
+                onChange={(e) => setPref(k, e.target.checked)}
+                style={{ width: 18, height: 18, marginTop: 2, cursor: 'pointer' }}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <strong style={{ fontSize: 14 }}>{meta.title}</strong>
+                <span className="muted small" style={{ fontSize: 12 }}>{meta.desc}</span>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Dispositivos Conectados */}
+      {devices.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          <h3 style={{ fontSize: 15, margin: '0 0 10px' }}>Aparelhos conectados para notificações push ({devices.length})</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {devices.map((d) => {
+              const isCurrent = d.endpoint === sub?.endpoint;
+              return (
+                <div
+                  key={d.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '10px 14px',
+                    borderRadius: 10,
+                    border: isCurrent ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--line)',
+                    background: isCurrent ? 'rgba(16, 185, 129, 0.05)' : 'var(--panel)',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>
+                      {deviceLabel(d.user_agent)} {isCurrent && <Badge tone="green">Este aparelho</Badge>}
+                    </div>
+                    <div className="muted small" style={{ fontSize: 12 }}>
+                      Conectado desde {dt(d.created_at)}
+                      {d.last_ok_at ? ` · Última entrega: ${dt(d.last_ok_at)}` : ''}
+                      {d.last_error ? ` · Falha: ${d.last_error}` : ''}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    style={{ color: '#ef4444' }}
+                    onClick={async () => {
+                      if (await act(() => api.del(`/api/push/devices/${d.id}`), 'Aparelho desconectado')) {
+                        st.reload();
+                      }
+                    }}
+                  >
+                    Desconectar
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
-    </>
+
+      {/* PWA Install se disponível no navegador */}
+      {install && (
+        <div style={{ marginTop: 8 }}>
+          <button type="button" className="btn small" onClick={() => void promptInstall()}>
+            <Icon name="install" /> Instalar aplicativo Luminus no dispositivo
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
