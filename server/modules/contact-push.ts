@@ -83,8 +83,12 @@ export const contactPushModule: Module = {
       db.run('INSERT INTO contact_push_keys (id, public_key, private_key, created_at) VALUES (1, ?, ?, ?)', keys.publicKey, sealSecret(app, keys.privateKey), now());
     }
     const subject = () => {
-      const admin = db.get(`SELECT email FROM users WHERE role = 'admin' ORDER BY created_at LIMIT 1`);
-      return process.env.PGHL_PUSH_CONTACT || (admin?.email ? `mailto:${admin.email}` : app.baseUrl().startsWith('https://') ? app.baseUrl() : 'mailto:push@example.com');
+      if (process.env.PGHL_PUSH_CONTACT) return process.env.PGHL_PUSH_CONTACT;
+      const admin = db.get<{ email: string }>(`SELECT email FROM users WHERE (role = 'admin' OR email LIKE '%@luminus.ag') AND email NOT LIKE '%@example.%' AND email NOT LIKE '%@localhost' ORDER BY created_at LIMIT 1`);
+      if (admin?.email) return `mailto:${admin.email}`;
+      const base = app.baseUrl();
+      if (base && base.startsWith('https://') && !base.includes('localhost')) return base;
+      return 'mailto:contato@luminus.ag';
     };
     const conf = (a: ChannelAccount | undefined) => ({ ...DEFAULTS, ...Object.fromEntries(Object.entries(a?.config ?? {}).filter(([, v]) => typeof v === 'string' && v)) });
     const on = (a: ChannelAccount | undefined): a is ChannelAccount => !!a?.enabled;

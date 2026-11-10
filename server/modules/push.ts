@@ -83,12 +83,16 @@ export const pushModule: Module = {
       keys = generateVapidKeys();
       db.run('INSERT INTO push_keys (id, public_key, private_key, created_at) VALUES (1, ?, ?, ?)', keys.publicKey, sealSecret(app, keys.privateKey), now());
     }
-    /** Push services want a way to reach the sender: mailto or https. */
+    /** Push services want a way to reach the sender: mailto or https. Must be a valid public contact, never example.com (which Apple rejects with BadJwtToken). */
     const subject = () => {
       if (process.env.PGHL_PUSH_CONTACT) return process.env.PGHL_PUSH_CONTACT;
-      const admin = db.get(`SELECT email FROM users WHERE role = 'admin' ORDER BY created_at LIMIT 1`);
+      const admin = db.get<{ email: string }>(`SELECT email FROM users WHERE role = 'admin' AND email NOT LIKE '%@example.%' AND email NOT LIKE '%@localhost' ORDER BY created_at LIMIT 1`);
       if (admin?.email) return `mailto:${admin.email}`;
-      return app.baseUrl().startsWith('https://') ? app.baseUrl() : 'mailto:push@example.com';
+      const user = db.get<{ email: string }>(`SELECT email FROM users WHERE (email LIKE '%@luminus.ag' OR (email NOT LIKE '%@example.%' AND email NOT LIKE '%@localhost')) AND email LIKE '%@%' ORDER BY created_at LIMIT 1`);
+      if (user?.email) return `mailto:${user.email}`;
+      const base = app.baseUrl();
+      if (base && base.startsWith('https://') && !base.includes('localhost')) return base;
+      return 'mailto:contato@luminus.ag';
     };
 
     const prefsOf = (userId: string): Record<string, boolean> => {

@@ -119,6 +119,7 @@ export async function sendWebPush(sub: PushSubscriptionKeys, payload: string, ke
   const body = encryptPayload(payload, sub.p256dh, sub.auth);
   const headers: Record<string, string> = {
     authorization: vapidAuthorization(sub.endpoint, subject, keys),
+    'crypto-key': `p256ecdsa=${keys.publicKey}`,
     'content-encoding': 'aes128gcm',
     'content-type': 'application/octet-stream',
     ttl: String(opts.ttl ?? 24 * 3600),
