@@ -255,7 +255,7 @@ export function AvatarStack({ people, max = 3, size = 22 }: { people: { id: stri
 /** A button that opens a small panel next to it (people, dates, tags). Esc and a click outside close it. */
 export function Pop({ button, children, width = 260, label, className, disabled }: { button: ReactNode; children: (close: () => void) => ReactNode; width?: number; label: string; className?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; maxH: number }>();
+  const [pos, setPos] = useState<{ top: number; left: number; maxH: number; width?: number }>();
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = () => {
@@ -265,13 +265,15 @@ export function Pop({ button, children, width = 260, label, className, disabled 
   useEffect(() => {
     if (!open) return;
     const place = () => {
+      const isMobile = window.innerWidth < 640;
       const r = btn.current!.getBoundingClientRect();
-      const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+      const actualWidth = isMobile ? Math.min(width, window.innerWidth - 16) : width;
+      const left = isMobile ? Math.max(8, Math.round((window.innerWidth - actualWidth) / 2)) : Math.max(8, Math.min(r.left, window.innerWidth - actualWidth - 8));
       const below = window.innerHeight - r.bottom - 12;
       const above = r.top - 12;
       const down = below >= 220 || below >= above;
-      const maxH = Math.max(140, Math.min(420, down ? below : above));
-      setPos({ top: down ? r.bottom + 4 : Math.max(8, r.top - 4 - maxH), left, maxH });
+      const maxH = Math.max(140, Math.min(isMobile ? 540 : 420, down ? below : above));
+      setPos({ top: down ? r.bottom + 4 : Math.max(8, r.top - 4 - maxH), left, maxH, width: actualWidth });
     };
     place();
     const onDown = (e: MouseEvent) => {
@@ -301,7 +303,7 @@ export function Pop({ button, children, width = 260, label, className, disabled 
           role="dialog"
           aria-label={label}
           tabIndex={-1}
-          style={{ top: pos.top, left: pos.left, width: `min(${width}px, calc(100vw - 16px))`, maxHeight: pos.maxH, outline: 'none' }}
+          style={{ top: pos.top, left: pos.left, width: `min(${pos.width ?? width}px, calc(100vw - 16px))`, maxHeight: pos.maxH, outline: 'none' }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation();

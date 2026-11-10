@@ -33,6 +33,7 @@ export function PushSettings() {
   const [sub, setSub] = useState<PushSubscription | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testingScenario, setTestingScenario] = useState<string | null>(null);
   const install = useInstallPrompt();
 
   useEffect(() => {
@@ -107,6 +108,31 @@ export function PushSettings() {
     }
   };
 
+  const handleScenarioTest = async (scenario: string) => {
+    setTestingScenario(scenario);
+    try {
+      if (!on) {
+        if (confirmAsk('Este aparelho ainda não está registrado para notificações push. Deseja ativá-lo agora para receber o alerta na tela de bloqueio do celular?')) {
+          setSub(await enablePush());
+          toast('Notificações ativadas! Disparando alerta…');
+          await st.reload();
+        }
+      }
+      const res = await api.post<any>('/api/push/test', { scenario });
+      if (res?.message) {
+        toast(res.message);
+      } else {
+        toast('Notificação de teste enviada com sucesso! Verifique a tela de bloqueio e o sino.');
+      }
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new Event('pghl:badge'));
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setTestingScenario(null);
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Cabeçalho */}
@@ -173,11 +199,93 @@ export function PushSettings() {
           <button
             type="button"
             className="btn secondary"
-            disabled={testing}
+            disabled={testing || !!testingScenario}
             style={{ fontWeight: 600 }}
             onClick={handleTest}
           >
-            {testing ? 'Disparando teste...' : '🚀 Testar Notificação Agora'}
+            {testing ? 'Disparando teste...' : '🚀 Alerta Geral de Teste'}
+          </button>
+        </div>
+      </div>
+
+      {/* Teste dos Cenários Operacionais Solicitados */}
+      <div
+        style={{
+          background: 'var(--panel)',
+          border: '1px solid var(--line)',
+          borderRadius: 14,
+          padding: 16,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+          <strong style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+            🧪 Testar Cenários Operacionais no Celular
+          </strong>
+          <span className="muted small" style={{ fontSize: 12 }}>
+            Simula alertas reais de campanhas, funis e tarefas
+          </span>
+        </div>
+        <p className="muted small" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+          Toque em qualquer botão abaixo para disparar o aviso imediatamente para a tela de bloqueio do seu iPhone/Android e registrar o card formatado no sino:
+        </p>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn small secondary"
+            disabled={!!testingScenario || testing}
+            onClick={() => void handleScenarioTest('lead')}
+          >
+            {testingScenario === 'lead' ? 'Enviando…' : '🎯 Lead Novo'}
+          </button>
+
+          <button
+            type="button"
+            className="btn small secondary"
+            disabled={!!testingScenario || testing}
+            onClick={() => void handleScenarioTest('sale')}
+          >
+            {testingScenario === 'sale' ? 'Enviando…' : '💰 Compra Aprovada'}
+          </button>
+
+          <button
+            type="button"
+            className="btn small secondary"
+            disabled={!!testingScenario || testing}
+            onClick={() => void handleScenarioTest('overdue')}
+          >
+            {testingScenario === 'overdue' ? 'Enviando…' : '⚠️ Tarefa Atrasada'}
+          </button>
+
+          <button
+            type="button"
+            className="btn small secondary"
+            disabled={!!testingScenario || testing}
+            onClick={() => void handleScenarioTest('assigned')}
+          >
+            {testingScenario === 'assigned' ? 'Enviando…' : '👤 Tarefa Atribuída'}
+          </button>
+
+          <button
+            type="button"
+            className="btn small secondary"
+            disabled={!!testingScenario || testing}
+            onClick={() => void handleScenarioTest('done')}
+          >
+            {testingScenario === 'done' ? 'Enviando…' : '✅ Tarefa Concluída'}
+          </button>
+
+          <button
+            type="button"
+            className="btn small"
+            style={{ background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
+            disabled={!!testingScenario || testing}
+            onClick={() => void handleScenarioTest('all_five')}
+          >
+            {testingScenario === 'all_five' ? 'Disparando os 5 avisos…' : '🚀 Disparar Todos os 5 Avisos'}
           </button>
         </div>
       </div>

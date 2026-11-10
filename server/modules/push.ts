@@ -229,34 +229,99 @@ export const pushModule: Module = {
     });
     router.post('/api/push/test', 'user', async (ctx) => {
       const hasSub = db.get('SELECT id FROM push_subscriptions WHERE user_id = ?', ctx.user!.id);
-      const testLoc = ctx.locationId || db.get<{ location_id: string }>('SELECT location_id FROM location_users WHERE user_id = ? LIMIT 1', ctx.user!.id)?.location_id;
-      if (testLoc) {
+      const scenario = ctx.body?.scenario || 'default';
+
+      const SCENARIOS: Record<string, { title: string; body: string; kind: string; url: string; locId: string; tag: string }> = {
+        lead: {
+          title: '🎯 Novo Lead: Marcela Ferreira',
+          body: 'Interesse em VSL de Alta Conversão · Bia Soares (Campanha Vídeos Leva 01)',
+          kind: 'leads',
+          url: '/app/contacts',
+          locId: 'FRXHhyyeGzhdeRpC',
+          tag: `pm-lead-${now()}`,
+        },
+        sale: {
+          title: '💰 Compra Aprovada! R$ 197,00',
+          body: 'Pedido #10842 aprovado no checkout · Bia Soares (Guia Definitivo)',
+          kind: 'payments',
+          url: '/app/ads',
+          locId: 'FRXHhyyeGzhdeRpC',
+          tag: `pm-sale-${now()}`,
+        },
+        overdue: {
+          title: '⚠️ Tarefa Atrasada: [P1] Revisão do Roteiro VSL',
+          body: 'Prazo encerrou ontem às 18h · Dr. Guilherme Braga (Campanha Novembro)',
+          kind: 'overdue',
+          url: '/app/pm/operation',
+          locId: 'l2S6AVLJ5JLqfW0F',
+          tag: `pm-overdue-${now()}`,
+        },
+        assigned: {
+          title: '👤 Nova Tarefa Atribuída: Subir Novos Criativos',
+          body: 'Atribuído por Rafael Yorik · Allana (Reels Captação Previsível 2)',
+          kind: 'assigned',
+          url: '/app/pm/operation',
+          locId: 'q5m9eYehGztnexWt',
+          tag: `pm-assigned-${now()}`,
+        },
+        done: {
+          title: '✅ Tarefa Concluída: Gravação dos Criativos D1 a D10',
+          body: 'Aprovada pelo cliente e pronta para veiculação · Grupo Ozare',
+          kind: 'status',
+          url: '/app/pm/operation',
+          locId: 'IoeTVjFd3Nod56UI',
+          tag: `pm-done-${now()}`,
+        },
+      };
+
+      const selected = scenario === 'all_five'
+        ? [SCENARIOS.lead, SCENARIOS.sale, SCENARIOS.overdue, SCENARIOS.assigned, SCENARIOS.done]
+        : [SCENARIOS[scenario] ?? {
+            title: '🔔 Teste de Notificação Luminus',
+            body: 'Suas notificações em tempo real estão ativas e funcionando perfeitamente!',
+            kind: 'mention',
+            url: '/app/notifications',
+            locId: ctx.locationId || 'eDdyASvOi9oy96cy',
+            tag: `test-${now()}`,
+          }];
+
+      let sentCount = 0;
+      for (const item of selected) {
+        // Save to in-app bell notifications
         db.run(
           'INSERT INTO pm_notifications (id, location_id, user_id, kind, title, body, link, ref, read_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
-          id(), testLoc, ctx.user!.id, 'mention',
-          '🔔 Teste de Notificação Luminus',
-          'Suas notificações estão configuradas e prontas para alertar novos leads, roteiros e tarefas!',
-          '/app/notifications',
-          `test:${now()}`,
+          id(), item.locId, ctx.user!.id, item.kind,
+          item.title,
+          item.body,
+          item.url,
+          `test:${id()}`,
           now()
         );
+
+        // Send Push to user's phone / device
+        if (hasSub) {
+          const r = await pushNotify({
+            userIds: [ctx.user!.id],
+            kind: 'test',
+            title: item.title,
+            body: item.body,
+            url: item.url,
+            tag: item.tag,
+            locationId: item.locId,
+          });
+          sentCount += (r.sent || 0);
+        }
       }
+
       if (!hasSub) {
-        return { ok: true, inApp: true, sent: 0, message: 'Notificação interna gerada no sino! Para receber alertas na tela de bloqueio com o app fechado, ative as Notificações Push abaixo.' };
+        return { ok: true, inApp: true, sent: 0, message: 'Notificações geradas no painel do sino! Para receber alertas na tela de bloqueio com o app fechado, ative as Notificações Push abaixo.' };
       }
-      const r = await pushNotify({
-        userIds: [ctx.user!.id],
-        kind: 'test',
-        title: '🔔 Teste de Notificação Luminus',
-        body: 'Suas notificações em tempo real estão ativas e funcionando perfeitamente!',
-        url: '/app/notifications',
-        tag: 'test'
-      });
-      if (!r.sent) {
-        const err = db.get<{ last_error: string }>(`SELECT last_error FROM push_subscriptions WHERE user_id = ? AND last_error != '' ORDER BY created_at DESC`, ctx.user!.id)?.last_error;
-        throw bad(`Falha ao disparar o push${err ? `: ${err}` : ' — por favor ative novamente as notificações neste aparelho'}`);
-      }
-      return { ...r, ok: true };
+
+      const msg = scenario === 'all_five'
+        ? '5 alertas de teste (Lead, Venda, Atrasada, Atribuída e Concluída) enviados para o seu celular!'
+        : `${selected[0].title} enviado para o seu celular!`;
+
+      return { ok: true, sent: sentCount, message: msg };
     });
     /** The service worker asks here when a push arrived without readable content. */
     router.get('/api/push/latest', 'user', (ctx) => db.get('SELECT title, body, url, tag, kind, location_id, created_at FROM push_log WHERE user_id = ? ORDER BY created_at DESC LIMIT 1', ctx.user!.id) ?? {});

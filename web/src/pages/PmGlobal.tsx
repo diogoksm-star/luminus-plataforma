@@ -84,10 +84,98 @@ function TimerChip() {
   );
 }
 
+interface NoteMeta {
+  type: 'tasks' | 'commercial' | 'other';
+  label: string;
+  emoji: string;
+  color: string;
+  bg: string;
+}
+
+function getNoteMeta(n: Note): NoteMeta {
+  const t = (n.title || '').toLowerCase();
+  const k = (n.kind || '').toLowerCase();
+
+  if (k.includes('lead') || t.includes('lead') || t.includes('cadastro')) {
+    return {
+      type: 'commercial',
+      label: 'Novo Lead',
+      emoji: '🎯',
+      color: '#10b981',
+      bg: 'rgba(16, 185, 129, 0.14)',
+    };
+  }
+  if (k.includes('payment') || t.includes('compra') || t.includes('venda') || t.includes('pago') || t.includes('fatura') || t.includes('r$')) {
+    return {
+      type: 'commercial',
+      label: 'Venda / Compra',
+      emoji: '💰',
+      color: '#c9a227',
+      bg: 'rgba(201, 162, 39, 0.16)',
+    };
+  }
+  if (k.includes('overdue') || t.includes('atrasad') || t.includes('expirad')) {
+    return {
+      type: 'tasks',
+      label: 'Atrasada',
+      emoji: '⚠️',
+      color: '#ef4444',
+      bg: 'rgba(239, 68, 68, 0.14)',
+    };
+  }
+  if (k.includes('due') || t.includes('vence hoje') || t.includes('hoje a vencer') || t.includes('prazo')) {
+    return {
+      type: 'tasks',
+      label: 'Vence Hoje',
+      emoji: '⏰',
+      color: '#f59e0b',
+      bg: 'rgba(245, 158, 11, 0.14)',
+    };
+  }
+  if (k.includes('assigned') || t.includes('atribuíd') || t.includes('designa')) {
+    return {
+      type: 'tasks',
+      label: 'Atribuída',
+      emoji: '👤',
+      color: '#3b82f6',
+      bg: 'rgba(59, 130, 246, 0.14)',
+    };
+  }
+  if (k.includes('done') || k.includes('status') || t.includes('concluíd') || t.includes('finalizad') || t.includes('aprovad')) {
+    return {
+      type: 'tasks',
+      label: 'Concluída',
+      emoji: '✅',
+      color: '#10b981',
+      bg: 'rgba(16, 185, 129, 0.14)',
+    };
+  }
+  if (k.includes('approval') || t.includes('aprova')) {
+    return {
+      type: 'tasks',
+      label: 'Aprovação',
+      emoji: '🛡️',
+      color: '#8b5cf6',
+      bg: 'rgba(139, 92, 246, 0.14)',
+    };
+  }
+  return {
+    type: 'other',
+    label: 'Notificação',
+    emoji: '🔔',
+    color: 'var(--brand, #C9A227)',
+    bg: 'rgba(201, 162, 39, 0.12)',
+  };
+}
+
 function Bell() {
   const session = useSession();
   const [data, setData] = useState<{ unread: number; items: Note[] }>({ unread: 0, items: [] });
+  const [filter, setFilter] = useState<'all' | 'tasks' | 'commercial'>('all');
+  const [testingScenario, setTestingScenario] = useState<string | null>(null);
+
   const load = () => api.get<{ unread: number; items: Note[] }>('/api/push/notifications').then(setData, () => undefined);
+
   useEffect(() => {
     void load();
     const t = setInterval(() => document.visibilityState === 'visible' && void load(), 15_000);
@@ -98,10 +186,38 @@ function Bell() {
       window.removeEventListener('focus', on);
     };
   }, [session.locationId]);
+
+  const fireTest = async (scenario: string) => {
+    setTestingScenario(scenario);
+    try {
+      const res = await api.post<any>('/api/push/test', { scenario });
+      if (res?.message) {
+        toast(res.message);
+      } else if (res?.sent) {
+        toast('✓ Alerta enviado para o celular!');
+      }
+      void load();
+      window.dispatchEvent(new Event('pghl:badge'));
+    } catch (e: any) {
+      toast(e?.message || 'Erro ao enviar notificação de teste');
+    } finally {
+      setTestingScenario(null);
+    }
+  };
+
+  const filteredItems = (data.items || []).filter((n) => {
+    if (filter === 'all') return true;
+    const m = getNoteMeta(n);
+    return m.type === filter;
+  });
+
+  const taskCount = (data.items || []).filter((n) => getNoteMeta(n).type === 'tasks').length;
+  const commCount = (data.items || []).filter((n) => getNoteMeta(n).type === 'commercial').length;
+
   return (
     <Pop
       label={data.unread ? `${data.unread} ${data.unread === 1 ? 'notificação não lida' : 'notificações não lidas'}` : 'Notificações'}
-      width={340}
+      width={380}
       className="pm-bell"
       button={
         <>
@@ -112,30 +228,22 @@ function Bell() {
     >
       {(close) => (
         <div className="pm-notes" data-tour="pm-notifications">
+          {/* Header */}
           <div className="pm-notes-head">
-            <strong>Notificações</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <strong style={{ fontSize: 15 }}>Notificações</strong>
+              {data.unread > 0 && (
+                <span style={{ fontSize: 11, background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700, padding: '2px 7px', borderRadius: 10 }}>
+                  {data.unread} nova{data.unread === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn small ghost"
-                title="Disparar notificação de teste"
-                onClick={async () => {
-                  const res = await api.post<any>('/api/push/test');
-                  if (res?.sent) {
-                    toast('✓ Notificação de teste enviada com sucesso para o seu celular!');
-                  } else if (res?.message) {
-                    toast(res.message);
-                  }
-                  void load();
-                  window.dispatchEvent(new Event('pghl:badge'));
-                }}
-              >
-                Testar
-              </button>
               {data.unread > 0 && (
                 <button
                   type="button"
                   className="btn small ghost"
+                  style={{ fontSize: 12, padding: '4px 8px' }}
                   onClick={async () => {
                     if (await act(() => api.post('/api/push/notifications/read', { all: true }))) void load();
                     window.dispatchEvent(new Event('pghl:badge'));
@@ -144,39 +252,154 @@ function Bell() {
                   Marcar lidas
                 </button>
               )}
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ padding: 4, fontSize: 15 }}
+                onClick={close}
+                aria-label="Fechar"
+              >
+                ✕
+              </button>
             </div>
           </div>
-          {data.items.map((n) => (
-            <div key={n.id} className="pm-note-wrap">
+
+          {/* Test Bar Scenarios */}
+          <div style={{ padding: '8px 12px', background: 'var(--bg)', borderBottom: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="muted small" style={{ fontSize: 11, fontWeight: 600 }}>Testar no Celular:</span>
+              <button
+                type="button"
+                className="btn small"
+                disabled={!!testingScenario}
+                style={{ fontSize: 11, padding: '3px 8px', background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
+                onClick={() => fireTest('all_five')}
+              >
+                {testingScenario === 'all_five' ? 'Disparando 5…' : '🚀 Disparar 5 Cenários'}
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 2 }}>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('lead')}>
+                🎯 Lead
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('sale')}>
+                💰 Venda
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('overdue')}>
+                ⚠️ Atrasada
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('assigned')}>
+                👤 Atribuída
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('done')}>
+                ✅ Concluída
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div style={{ display: 'flex', gap: 6, padding: '8px 12px', borderBottom: '1px solid var(--line)', overflowX: 'auto' }}>
             <button
               type="button"
-              className={`pm-note-item${n.read_at ? '' : ' unread'}`}
-              onClick={async () => {
-                if (!n.read_at) await api.post('/api/push/notifications/read', { ids: [n.id] }).catch(() => undefined);
+              className={`btn small ${filter === 'all' ? '' : 'ghost'}`}
+              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 12, fontWeight: filter === 'all' ? 700 : 500 }}
+              onClick={() => setFilter('all')}
+            >
+              Todas ({(data.items || []).length})
+            </button>
+            <button
+              type="button"
+              className={`btn small ${filter === 'tasks' ? '' : 'ghost'}`}
+              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 12, fontWeight: filter === 'tasks' ? 700 : 500 }}
+              onClick={() => setFilter('tasks')}
+            >
+              📋 Tarefas ({taskCount})
+            </button>
+            <button
+              type="button"
+              className={`btn small ${filter === 'commercial' ? '' : 'ghost'}`}
+              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 12, fontWeight: filter === 'commercial' ? 700 : 500 }}
+              onClick={() => setFilter('commercial')}
+            >
+              🎯 Leads & Vendas ({commCount})
+            </button>
+          </div>
+
+          {/* List of items */}
+          <div style={{ maxHeight: 'min(55dvh, 420px)', overflowY: 'auto' }}>
+            {filteredItems.map((n) => {
+              const meta = getNoteMeta(n);
+              const isUnread = !n.read_at;
+
+              return (
+                <div key={n.id} className="pm-note-wrap">
+                  <button
+                    type="button"
+                    className={`pm-note-item${isUnread ? ' unread' : ''}`}
+                    onClick={async () => {
+                      if (!n.read_at) await api.post('/api/push/notifications/read', { ids: [n.id] }).catch(() => undefined);
+                      close();
+                      void load();
+                      window.dispatchEvent(new Event('pghl:badge'));
+                      const targetPage = n.task_id ? `pm/task/${n.task_id}` : n.link?.startsWith('/app/') ? n.link.slice(5) : n.link ?? 'pm';
+                      if (n.location_id && n.location_id !== session.locationId) {
+                        session.switchLocation(n.location_id, targetPage);
+                      } else {
+                        navigate(targetPage);
+                      }
+                    }}
+                  >
+                    <div className="pm-note-avatar" style={{ background: meta.bg, color: meta.color }}>
+                      <span>{meta.emoji}</span>
+                    </div>
+
+                    <div className="grow">
+                      <div className="pm-note-meta-line">
+                        <span className="pm-note-badge" style={{ color: meta.color, background: meta.bg }}>
+                          {meta.label}
+                        </span>
+                        {n.location_name && (
+                          <span className="pm-note-client">{n.location_name}</span>
+                        )}
+                        <span>·</span>
+                        <span>{ago(n.created_at)}</span>
+                        {isUnread && <span className="pm-note-dot" title="Não lida" />}
+                      </div>
+
+                      <div className="pm-note-title">{n.title}</div>
+                      {n.body && <div className="pm-note-body">{n.body}</div>}
+                    </div>
+                  </button>
+                  {n.whatsapp_url && (
+                    <a className="btn secondary small pm-note-whatsapp" href={n.whatsapp_url} target="_blank" rel="noreferrer">
+                      Abrir WhatsApp
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+
+            {!filteredItems.length && (
+              <p className="muted small" style={{ padding: '24px 16px', textAlign: 'center', margin: 0 }}>
+                Nenhuma notificação neste filtro. Novos leads, tarefas e mensagens aparecerão aqui.
+              </p>
+            )}
+          </div>
+
+          {/* Footer Action */}
+          <div style={{ padding: '10px 12px', borderTop: '1px solid var(--line)', background: 'var(--panel)' }}>
+            <button
+              type="button"
+              className="btn secondary small"
+              style={{ width: '100%', fontWeight: 600, minHeight: 38 }}
+              onClick={() => {
                 close();
-                void load();
-                window.dispatchEvent(new Event('pghl:badge'));
-                const targetPage = n.task_id ? `pm/task/${n.task_id}` : n.link?.startsWith('/app/') ? n.link.slice(5) : n.link ?? 'pm';
-                if (n.location_id && n.location_id !== session.locationId) {
-                  session.switchLocation(n.location_id, targetPage);
-                } else {
-                  navigate(targetPage);
-                }
+                navigate('notifications');
               }}
             >
-              <Icon name={(ICONS[n.kind] ?? 'notify') as any} size={15} />
-              <span className="grow">
-                <strong>{n.title}</strong>
-                {n.location_name && <span className="muted small">{n.location_name}</span>}
-                {n.body && <span className="muted small">{n.body}</span>}
-                <span className="muted small">{ago(n.created_at)}</span>
-              </span>
+              ⚙️ Central de Notificações Mobile & Push
             </button>
-            {n.whatsapp_url && <a className="btn secondary small pm-note-whatsapp" href={n.whatsapp_url} target="_blank" rel="noreferrer">Abrir WhatsApp</a>}
-            </div>
-          ))}
-          {!data.items.length && <p className="muted small" style={{ padding: 12 }}>Nenhuma nova notificação por aqui. Menções, atribuições e prazos aparecerão neste painel.</p>}
-          <button type="button" className="btn secondary small" style={{ margin: '8px 12px 12px', width: 'calc(100% - 24px)', fontWeight: 600 }} onClick={() => { close(); navigate('notifications'); }}>⚙️ Configurar notificações no celular (Push)</button>
+          </div>
         </div>
       )}
     </Pop>
