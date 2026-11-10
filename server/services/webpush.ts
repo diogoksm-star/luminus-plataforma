@@ -126,7 +126,10 @@ export async function sendWebPush(sub: PushSubscriptionKeys, payload: string, ke
     urgency: opts.urgency ?? 'normal',
   };
   // A newer message with the same topic replaces an undelivered older one (max 32 url-safe chars).
-  if (opts.topic) headers.topic = opts.topic.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+  // Apple Web Push strictly validates topics against APNs bundle IDs and rejects custom tags with BadWebPushTopic.
+  if (opts.topic && !sub.endpoint.includes('push.apple.com')) {
+    headers.topic = opts.topic.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+  }
   try {
     const r = await pushFetch(sub.endpoint, { method: 'POST', headers, body: new Uint8Array(body), signal: AbortSignal.timeout(10_000) });
     if (r.status >= 200 && r.status < 300) return { status: r.status, gone: false };
