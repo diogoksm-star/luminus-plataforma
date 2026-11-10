@@ -84,10 +84,10 @@ export const contactPushModule: Module = {
     }
     const subject = () => {
       if (process.env.PGHL_PUSH_CONTACT) return process.env.PGHL_PUSH_CONTACT;
-      const admin = db.get<{ email: string }>(`SELECT email FROM users WHERE (role = 'admin' OR email LIKE '%@luminus.ag') AND email NOT LIKE '%@example.%' AND email NOT LIKE '%@localhost' ORDER BY created_at LIMIT 1`);
-      if (admin?.email) return `mailto:${admin.email}`;
+      const luminus = db.get<{ email: string }>(`SELECT email FROM users WHERE email LIKE '%@luminus.ag' ORDER BY CASE WHEN role = 'admin' THEN 1 ELSE 2 END, created_at LIMIT 1`);
+      if (luminus?.email) return `mailto:${luminus.email}`;
       const base = app.baseUrl();
-      if (base && base.startsWith('https://') && !base.includes('localhost')) return base;
+      if (base && base.startsWith('https://') && !base.includes('localhost') && !base.includes('.local')) return base;
       return 'mailto:contato@luminus.ag';
     };
     const conf = (a: ChannelAccount | undefined) => ({ ...DEFAULTS, ...Object.fromEntries(Object.entries(a?.config ?? {}).filter(([, v]) => typeof v === 'string' && v)) });

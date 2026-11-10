@@ -83,15 +83,13 @@ export const pushModule: Module = {
       keys = generateVapidKeys();
       db.run('INSERT INTO push_keys (id, public_key, private_key, created_at) VALUES (1, ?, ?, ?)', keys.publicKey, sealSecret(app, keys.privateKey), now());
     }
-    /** Push services want a way to reach the sender: mailto or https. Must be a valid public contact, never example.com (which Apple rejects with BadJwtToken). */
+    /** Push services want a way to reach the sender: mailto or https. Must be a valid public contact, never .local, localhost or example.com (which Apple rejects with BadJwtToken). */
     const subject = () => {
       if (process.env.PGHL_PUSH_CONTACT) return process.env.PGHL_PUSH_CONTACT;
-      const admin = db.get<{ email: string }>(`SELECT email FROM users WHERE role = 'admin' AND email NOT LIKE '%@example.%' AND email NOT LIKE '%@localhost' ORDER BY created_at LIMIT 1`);
-      if (admin?.email) return `mailto:${admin.email}`;
-      const user = db.get<{ email: string }>(`SELECT email FROM users WHERE (email LIKE '%@luminus.ag' OR (email NOT LIKE '%@example.%' AND email NOT LIKE '%@localhost')) AND email LIKE '%@%' ORDER BY created_at LIMIT 1`);
-      if (user?.email) return `mailto:${user.email}`;
+      const luminus = db.get<{ email: string }>(`SELECT email FROM users WHERE email LIKE '%@luminus.ag' ORDER BY CASE WHEN role = 'admin' THEN 1 ELSE 2 END, created_at LIMIT 1`);
+      if (luminus?.email) return `mailto:${luminus.email}`;
       const base = app.baseUrl();
-      if (base && base.startsWith('https://') && !base.includes('localhost')) return base;
+      if (base && base.startsWith('https://') && !base.includes('localhost') && !base.includes('.local')) return base;
       return 'mailto:contato@luminus.ag';
     };
 
