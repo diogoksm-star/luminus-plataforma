@@ -264,66 +264,58 @@ function Bell() {
             </div>
           </div>
 
-          {/* Test Bar Scenarios */}
-          <div style={{ padding: '8px 12px', background: 'var(--bg)', borderBottom: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="muted small" style={{ fontSize: 11, fontWeight: 600 }}>Testar no Celular:</span>
-              <button
-                type="button"
-                className="btn small"
-                disabled={!!testingScenario}
-                style={{ fontSize: 11, padding: '3px 8px', background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700 }}
-                onClick={() => fireTest('all_five')}
-              >
-                {testingScenario === 'all_five' ? 'Disparando 5…' : '🚀 Disparar 5 Cenários'}
-              </button>
-            </div>
-            <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 2 }}>
-              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('lead')}>
-                🎯 Lead
-              </button>
-              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('sale')}>
-                💰 Venda
-              </button>
-              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('overdue')}>
-                ⚠️ Atrasada
-              </button>
-              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('assigned')}>
-                👤 Atribuída
-              </button>
-              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '3px 7px', whiteSpace: 'nowrap' }} disabled={!!testingScenario} onClick={() => fireTest('done')}>
-                ✅ Concluída
-              </button>
-            </div>
-          </div>
-
-          {/* Filter Pills */}
-          <div style={{ display: 'flex', gap: 6, padding: '8px 12px', borderBottom: '1px solid var(--line)', overflowX: 'auto' }}>
+          {/* Filter Tabs - 3 Col Segmented (Zero Horizontal Scroll) */}
+          <div className="pm-note-filters">
             <button
               type="button"
-              className={`btn small ${filter === 'all' ? '' : 'ghost'}`}
-              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 12, fontWeight: filter === 'all' ? 700 : 500 }}
+              className={`pm-filter-tab ${filter === 'all' ? 'active' : ''}`}
               onClick={() => setFilter('all')}
             >
               Todas ({(data.items || []).length})
             </button>
             <button
               type="button"
-              className={`btn small ${filter === 'tasks' ? '' : 'ghost'}`}
-              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 12, fontWeight: filter === 'tasks' ? 700 : 500 }}
+              className={`pm-filter-tab ${filter === 'tasks' ? 'active' : ''}`}
               onClick={() => setFilter('tasks')}
             >
-              📋 Tarefas ({taskCount})
+              Tarefas ({taskCount})
             </button>
             <button
               type="button"
-              className={`btn small ${filter === 'commercial' ? '' : 'ghost'}`}
-              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 12, fontWeight: filter === 'commercial' ? 700 : 500 }}
+              className={`pm-filter-tab ${filter === 'commercial' ? 'active' : ''}`}
               onClick={() => setFilter('commercial')}
             >
-              🎯 Leads & Vendas ({commCount})
+              Comercial ({commCount})
             </button>
           </div>
+
+          {/* Test Scenarios - Compact Drawer (Collapsed by default, fits 100% on mobile when open) */}
+          <details className="pm-test-drawer" style={{ borderBottom: '1px solid var(--line)', background: 'var(--bg)' }}>
+            <summary style={{ padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: 'var(--muted)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>🧪 Simular alertas push</span>
+              <span style={{ fontSize: 10, background: 'var(--panel)', padding: '2px 6px', borderRadius: 4, border: '1px solid var(--line)' }}>abrir ▾</span>
+            </summary>
+            <div style={{ padding: '8px 12px 10px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '4px 2px', whiteSpace: 'nowrap', textAlign: 'center' }} disabled={!!testingScenario} onClick={() => fireTest('lead')}>
+                🎯 Lead
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '4px 2px', whiteSpace: 'nowrap', textAlign: 'center' }} disabled={!!testingScenario} onClick={() => fireTest('sale')}>
+                💰 Venda
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '4px 2px', whiteSpace: 'nowrap', textAlign: 'center' }} disabled={!!testingScenario} onClick={() => fireTest('overdue')}>
+                ⚠️ Atrasada
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '4px 2px', whiteSpace: 'nowrap', textAlign: 'center' }} disabled={!!testingScenario} onClick={() => fireTest('assigned')}>
+                👤 Atribuída
+              </button>
+              <button type="button" className="btn small secondary" style={{ fontSize: 11, padding: '4px 2px', whiteSpace: 'nowrap', textAlign: 'center' }} disabled={!!testingScenario} onClick={() => fireTest('done')}>
+                ✅ Concluída
+              </button>
+              <button type="button" className="btn small" style={{ fontSize: 11, padding: '4px 2px', background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700, whiteSpace: 'nowrap', textAlign: 'center' }} disabled={!!testingScenario} onClick={() => fireTest('all_five')}>
+                {testingScenario === 'all_five' ? 'Enviando…' : '🚀 5 Avisos'}
+              </button>
+            </div>
+          </details>
 
           {/* List of items */}
           <div style={{ maxHeight: 'min(55dvh, 420px)', overflowY: 'auto' }}>
@@ -366,7 +358,9 @@ function Bell() {
                         {isUnread && <span className="pm-note-dot" title="Não lida" />}
                       </div>
 
-                      <div className="pm-note-title">{n.title}</div>
+                      <div className="pm-note-title">
+                        {(n.title || '').replace(/^[\p{Emoji}\u200d\uFE0F\s]+/u, '').trim() || n.title}
+                      </div>
                       {n.body && <div className="pm-note-body">{n.body}</div>}
                     </div>
                   </button>

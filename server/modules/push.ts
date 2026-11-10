@@ -469,6 +469,78 @@ export const pushModule: Module = {
     app.events.on('website.down', uptime(true));
     app.events.on('website.up', uptime(false));
 
+    // Purchases / Checkout sales (Stripe, buy page, checkout webhook, etc.)
+    app.events.on('product.purchased', async (e) => {
+      const p = e.data.product ?? {};
+      const c = e.data.contactId ? db.get('SELECT * FROM contacts WHERE id = ? AND location_id = ?', e.data.contactId, e.locationId) : null;
+      const who = c ? ([c.first_name, c.last_name].filter(Boolean).join(' ') || c.name || c.email) : 'Cliente';
+      const loc = app.location(e.locationId)?.name ?? 'Subconta';
+      const prodName = p.name || 'Produto / Oferta';
+      const val = e.data.amount_cents ? (e.data.amount_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: e.data.currency || 'BRL' }) : '';
+      const title = `💰 Compra Aprovada${val ? `! ${val}` : ''} · ${loc}`;
+      const body = `${prodName} · Comprador: ${who}`;
+      const url = '/app/ads';
+
+      const adminUsers = db.all<{ id: string }>('SELECT id FROM users WHERE role = "admin" OR email LIKE "%@luminus.ag"');
+      for (const u of adminUsers) {
+        db.run(
+          'INSERT INTO pm_notifications (id, location_id, user_id, kind, title, body, link, ref, read_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+          id(), e.locationId, u.id, 'payments',
+          title,
+          body,
+          url,
+          `sale:${e.data.sessionId ?? id()}`,
+          now()
+        );
+      }
+
+      await fire({
+        locationId: e.locationId,
+        kind: 'payments',
+        title,
+        body,
+        url,
+        tag: `sale-${e.data.sessionId ?? id()}`,
+        urgency: 'high',
+        actions: [{ action: 'open', title: 'Ver Vendas', url }],
+      });
+    });
+
+    // Invoices paid / Boletos & Pix quitados
+    app.events.on('invoice.paid', async (e) => {
+      const inv = e.data.invoice ?? {};
+      const c = inv.contact_id ? db.get('SELECT * FROM contacts WHERE id = ? AND location_id = ?', inv.contact_id, e.locationId) : null;
+      const who = c ? ([c.first_name, c.last_name].filter(Boolean).join(' ') || c.name || c.email) : 'Cliente';
+      const loc = app.location(e.locationId)?.name ?? 'Subconta';
+      const val = inv.total_cents ? (inv.total_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: inv.currency || 'BRL' }) : '';
+      const title = `💰 Pagamento Confirmado${val ? `! ${val}` : ''} · ${loc}`;
+      const body = `Fatura ${inv.number || ''} · ${who}`;
+      const url = '/app/invoices';
+
+      const adminUsers = db.all<{ id: string }>('SELECT id FROM users WHERE role = "admin" OR email LIKE "%@luminus.ag"');
+      for (const u of adminUsers) {
+        db.run(
+          'INSERT INTO pm_notifications (id, location_id, user_id, kind, title, body, link, ref, read_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+          id(), e.locationId, u.id, 'payments',
+          title,
+          body,
+          url,
+          `invoice:${inv.id ?? id()}`,
+          now()
+        );
+      }
+
+      await fire({
+        locationId: e.locationId,
+        kind: 'payments',
+        title,
+        body,
+        url,
+        tag: `pay-${inv.id ?? id()}`,
+        urgency: 'high',
+      });
+    });
+
     // Tasks: assigned to someone else (through the app, API or MCP) …
     const seen = (taskId: string, kind: string) => db.run('INSERT OR IGNORE INTO push_task_seen (task_id, kind, at) VALUES (?, ?, ?)', taskId, kind, now()).changes === 0;
     const due = (d: string | null) => (d ? new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
