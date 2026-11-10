@@ -551,13 +551,19 @@ function Campaigns() {
 
           {data && data.campaigns.length > 0 && (
             <>
-              {/* Controles de Visão de Operação */}
-              <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+              {/* Controles de Visão de Operação (Pills com scroll no mobile) */}
+              <div className="ads-pill-scroll" style={{ marginBottom: 10 }}>
                 {OPERATION_VIEWS.map(([vKey, vLabel]) => (
                   <button
                     key={vKey}
                     className={`btn small ${opView === vKey ? '' : 'secondary'}`}
-                    style={opView === vKey ? { fontWeight: 600 } : {}}
+                    style={{
+                      whiteSpace: 'nowrap',
+                      minHeight: 36,
+                      padding: '6px 14px',
+                      fontWeight: opView === vKey ? 700 : 500,
+                      borderRadius: 18,
+                    }}
                     onClick={() => setOpView(vKey as any)}
                   >
                     {vLabel}
@@ -566,40 +572,39 @@ function Campaigns() {
               </div>
 
               {/* Barra de Filtros e Busca */}
-              <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 240px' }}>
+              <div style={{ display: 'flex', gap: 10, marginBottom: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 200px' }}>
                   <Input
-                    placeholder="Buscar por nome ou ID da campanha…"
+                    placeholder="Buscar por nome ou ID…"
                     value={search}
                     onChange={setSearch}
                   />
                 </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span className="muted small">Status:</span>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                   <select
                     className="btn small secondary"
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as any)}
-                    style={{ padding: '6px 10px', borderRadius: 6 }}
+                    style={{ padding: '6px 10px', borderRadius: 8, height: 38 }}
+                    aria-label="Filtrar por status"
                   >
                     <option value="all">Todos ({rawCampaigns.length})</option>
                     <option value="active">Ativas ({countActive})</option>
                     <option value="paused">Pausadas ({countPaused})</option>
                     <option value="draft">Rascunhos ({countDraft})</option>
                   </select>
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span className="muted small">Ordenar:</span>
+
                   <select
                     className="btn small secondary"
                     value={sortField}
                     onChange={(e) => setSortField(e.target.value as any)}
-                    style={{ padding: '6px 10px', borderRadius: 6 }}
+                    style={{ padding: '6px 10px', borderRadius: 8, height: 38 }}
+                    aria-label="Ordenar campanhas"
                   >
                     <option value="active_first">Ativas primeiro</option>
                     <option value="spend_desc">Maior Investimento</option>
-                    <option value="leads_desc">Mais Leads / Conversões</option>
-                    <option value="cpl_asc">Menor CPL (Mais barata)</option>
+                    <option value="leads_desc">Mais Resultados</option>
+                    <option value="cpl_asc">Menor CPL / CPA</option>
                     <option value="ctr_desc">Maior CTR (%)</option>
                     <option value="clicks_desc">Mais Cliques</option>
                     <option value="name_asc">Nome (A–Z)</option>
@@ -607,8 +612,8 @@ function Campaigns() {
                 </div>
               </div>
 
-              {/* Tabela de Campanhas com Dados Frios Completos */}
-              <div className="table-wrap" data-tour="ads-table">
+              {/* Tabela de Campanhas Desktop */}
+              <div className="table-wrap ads-table-desktop" data-tour="ads-table">
                 <table className="t ads-table">
                   <thead>
                     <tr>
@@ -863,6 +868,178 @@ function Campaigns() {
                     })}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Lista de Campanhas Mobile (ceorkm/mobile-app-ui-design) */}
+              <div className="ads-cards-mobile" data-tour="ads-cards-mobile">
+                {filteredCampaigns.map((r) => {
+                  const draft = r.status === 'draft' || r.status === 'error' || r.status === 'publishing';
+                  const m = r.metrics;
+                  const cpl = m?.cpl_cents != null
+                    ? money(m.cpl_cents, m.currency)
+                    : (m?.platform_leads ? `${money(Math.round(m.spend_cents / m.platform_leads), m.currency)}*` : '–');
+                  const budget = r.budget_cents ? `${money(r.budget_cents, r.currency)}${r.budget_type === 'lifetime' ? ' total' : ' / dia'}` : '–';
+                  const isActive = r.status === 'active';
+
+                  return (
+                    <div key={`m-${r.key}`} className={`ad-mobile-card ${isActive ? 'is-active' : ''}`}>
+                      {/* Header: Badges & Quick Action */}
+                      <div className="ad-mobile-header">
+                        <div className="ad-mobile-badges">
+                          <PlatformBadge platform={r.platform} />
+                          <StatusBadge status={r.status} />
+                        </div>
+                        <div>
+                          {!draft && r.status !== 'ended' && (
+                            isActive ? (
+                              <button
+                                type="button"
+                                className="btn small secondary"
+                                style={{ minHeight: 36, padding: '4px 12px', fontSize: 12, fontWeight: 600 }}
+                                onClick={() => run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(ref(r))}/status`, { status: 'paused' }), 'Campanha pausada')}
+                              >
+                                Pausar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn small"
+                                style={{ minHeight: 36, padding: '4px 12px', fontSize: 12, fontWeight: 700 }}
+                                onClick={() => setDialog({ kind: 'activate', row: r })}
+                              >
+                                Ativar
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Campaign Title & Meta */}
+                      <div>
+                        <div
+                          className="ad-mobile-title"
+                          onClick={() => setDialog({ kind: 'funnel', row: r })}
+                          title="Ver métricas e funil completo"
+                        >
+                          {r.name}
+                        </div>
+                        <div className="ad-mobile-meta">
+                          {r.remote_id && <span>ID: {r.remote_id}</span>}
+                          {r.goal && <span>· {GOAL_LABELS[r.goal] ?? r.goal}</span>}
+                          {!r.managed && r.status !== 'ended' && <span>· Meta Ads</span>}
+                        </div>
+                        {r.last_error && <div className="small" style={{ color: 'var(--red)', marginTop: 4 }}>{r.last_error}</div>}
+                      </div>
+
+                      {/* 2x2 Metric Grid */}
+                      <div className="ad-mobile-grid">
+                        <div className="ad-mobile-tile">
+                          <span className="label">Gasto</span>
+                          <span className="val">{m ? money(m.spend_cents, m.currency) : '–'}</span>
+                          <span className="sub">{m?.impressions ? `${int(m.impressions)} impr.` : 'Período'}</span>
+                        </div>
+
+                        <div className="ad-mobile-tile">
+                          <span className="label">Orçamento</span>
+                          <span className="val">{budget}</span>
+                          <span className="sub">{r.budget_type === 'lifetime' ? 'Vitalício' : 'Diário'}</span>
+                        </div>
+
+                        <div className="ad-mobile-tile">
+                          <span className="label">
+                            {opView === 'sales' ? 'Vendas Meta' : opView === 'traffic' ? 'Cliques' : 'Leads Meta'}
+                          </span>
+                          <span className="val" style={{ color: (m?.platform_leads || 0) > 0 ? '#16a34a' : 'inherit' }}>
+                            {opView === 'traffic'
+                              ? `${m?.clicks ? int(m.clicks) : 0}`
+                              : `${m?.platform_leads ?? 0} ${resultLabel(r)}`}
+                          </span>
+                          <span className="sub">
+                            {opView === 'traffic'
+                              ? `CTR: ${pct(m?.ctr)}`
+                              : (m?.crm_leads || 0) > 0
+                                ? `✓ ${m?.crm_leads} no CRM`
+                                : (m?.deals_won || 0) > 0
+                                  ? `✓ ${m?.deals_won} no CRM`
+                                  : '0 no CRM'}
+                          </span>
+                        </div>
+
+                        <div className="ad-mobile-tile">
+                          <span className="label">
+                            {opView === 'sales' ? 'CPA Meta' : opView === 'traffic' ? 'CPC' : 'CPL Meta'}
+                          </span>
+                          <span className="val">
+                            {opView === 'traffic'
+                              ? (m?.cpc_cents ? money(m.cpc_cents, m.currency) : (m?.spend_cents && m?.clicks ? money(Math.round(m.spend_cents / m.clicks), m.currency) : '–'))
+                              : (m?.platform_leads ? money(Math.round(m.spend_cents / m.platform_leads), m.currency) : cpl)}
+                          </span>
+                          <span className="sub">
+                            {opView === 'sales' && (m?.deals_won || 0) > 0
+                              ? `CAC: ${money(Math.round(m!.spend_cents / m!.deals_won!), m?.currency)}`
+                              : 'Custo por conversão'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Extra Row for Sales View if Revenue/ROAS exists */}
+                      {opView === 'sales' && (
+                        <div className="ad-mobile-grid" style={{ marginTop: -2 }}>
+                          <div className="ad-mobile-tile">
+                            <span className="label">Receita Atribuída</span>
+                            <span className="val" style={{ color: (m?.effective_revenue_cents || 0) > 0 ? '#16a34a' : 'inherit' }}>
+                              {(m?.effective_revenue_cents || 0) > 0 ? money(m!.effective_revenue_cents!, m?.currency) : '–'}
+                            </span>
+                            <span className="sub">{m?.roas_type === 'paid' ? 'Checkout Pago' : 'CRM Pipeline'}</span>
+                          </div>
+
+                          <div className="ad-mobile-tile">
+                            <span className="label">ROAS Real</span>
+                            <span className="val" style={{ color: (m?.roas || 0) >= 2 ? '#16a34a' : 'inherit' }}>
+                              {(m?.roas || 0) > 0 ? `${m!.roas!.toFixed(2)}×` : 'Sem vendas'}
+                            </span>
+                            <span className="sub">Retorno s/ Gasto</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Thumb-Zone Action Bar (height 44px) */}
+                      <div className="ad-mobile-actions">
+                        {draft ? (
+                          <>
+                            <button className="btn secondary" onClick={() => navigate(`ads/edit/${r.id}`)}>
+                              {r.status === 'error' ? 'Corrigir' : 'Continuar Edição'}
+                            </button>
+                            <button
+                              className="btn ghost"
+                              style={{ color: '#ef4444' }}
+                              onClick={() => confirmAsk(`Excluir rascunho “${r.name}”?`) && run(() => api.del(`/api/ads/campaigns/${r.id}`), 'Excluído')}
+                            >
+                              Excluir
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn secondary"
+                              onClick={() => setDialog({ kind: 'budget', row: r })}
+                            >
+                              💵 Orçamento
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              onClick={() => setDialog({ kind: 'funnel', row: r })}
+                            >
+                              📊 Ver Funil
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}

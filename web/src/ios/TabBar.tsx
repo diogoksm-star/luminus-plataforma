@@ -41,7 +41,7 @@ export function TabBar({ entries, visible, cur, onMore }: { entries: (readonly u
         <span className="tab-ico">
           <Menu size={22} />
         </span>
-        <span className="tab-label">'Mais'</span>
+        <span className="tab-label">Mais</span>
       </button>
     </nav>
   );

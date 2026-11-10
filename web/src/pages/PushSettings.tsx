@@ -6,7 +6,7 @@ import { openInstallGuide } from '../ios/InstallSheet';
 import { isIosDevice } from '../ios/platform';
 import { pushCopy, pushStep } from '../ios/push-flow';
 import { deviceSubscription, disablePush, enablePush, isStandalone, promptInstall, pushSupported, useInstallPrompt } from '../pwa';
-import { Badge, Spinner, act, toast, toastError, useLoad } from '../ui';
+import { Badge, Spinner, act, confirmAsk, toast, toastError, useLoad } from '../ui';
 
 const deviceLabel = (ua: string) => {
   if (!ua) return 'Dispositivo desconhecido';
@@ -85,6 +85,13 @@ export function PushSettings() {
   const handleTest = async () => {
     setTesting(true);
     try {
+      if (!on) {
+        if (confirmAsk('Este aparelho ainda não está registrado para notificações push. Deseja ativá-lo agora para receber o alerta na tela de bloqueio do celular?')) {
+          setSub(await enablePush());
+          toast('Notificações ativadas! Disparando alerta de teste…');
+          await st.reload();
+        }
+      }
       const res = await api.post<any>('/api/push/test');
       if (res?.message) {
         toast(res.message);

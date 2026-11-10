@@ -99,9 +99,9 @@ export async function deviceSubscription(): Promise<PushSubscription | null> {
 }
 
 export async function enablePush(): Promise<PushSubscription> {
-  if (!pushSupported()) throw new Error('Dieser Browser unterstützt keine Push-Benachrichtigungen');
+  if (!pushSupported()) throw new Error('Este navegador não suporta notificações push.');
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Benachrichtigungen sind im Browser blockiert – bitte in den Website-Einstellungen erlauben' : 'Keine Erlaubnis erteilt');
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Notificações estão bloqueadas no navegador – por favor permita nas configurações do site' : 'Permissão para notificações não foi concedida');
   if (!(await navigator.serviceWorker.getRegistration(SCOPE))) await navigator.serviceWorker.register('/sw.js', { scope: SCOPE });
   const reg = await navigator.serviceWorker.ready;
   const key = keyBytes((await api.get<{ key: string }>('/api/push/public-key')).key);
@@ -150,16 +150,16 @@ export function InstallHint() {
   };
   if (hidden || !prompt) return null;
   return (
-    <div className="install-hint" role="dialog" aria-label="App installieren">
+    <div className="install-hint" role="dialog" aria-label="Instalar aplicativo">
       <img src="/pwa/icon/icon-180.png" alt="" width={40} height={40} />
       <div className="install-text">
-        <strong>App installieren</strong>
-        <span className="muted small">Startet wie eine App und meldet neue Nachrichten aufs Gerät.</span>
+        <strong>Instalar aplicativo Luminus</strong>
+        <span className="muted small">Abre em tela cheia como app e avisa novos leads e tarefas direto no celular.</span>
       </div>
       <button className="btn small" onClick={async () => ((await promptInstall()) ? setHidden(true) : close())}>
-        Installieren
+        Instalar
       </button>
-      <button className="icon-btn" onClick={close} aria-label="Schließen">
+      <button className="icon-btn" onClick={close} aria-label="Fechar">
         ✕
       </button>
     </div>

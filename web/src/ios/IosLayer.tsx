@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Modal } from '../ui';
 import { InstallSheet } from './InstallSheet';
+import { MobilePushBanner } from './MobilePushBanner';
 import { HOLD_HINT_MS, matchShortcut, modKey, primaryAction, shortcutRows } from './shortcuts';
 import { keepStorage } from './viewport';
 import './ios-sheet.css';
@@ -16,7 +17,7 @@ const mod = () => modKey(navigator.platform ?? '', navigator.userAgent);
 function ShortcutSheet({ onClose }: { onClose: () => void }) {
   const m = mod();
   return (
-    <Modal title="Tastaturkürzel" onClose={onClose} className="kb-sheet">
+    <Modal title="Atalhos de teclado" onClose={onClose} className="kb-sheet">
       <table className="kb-table" data-tour="shortcuts-sheet">
         <tbody>
           {shortcutRows(m).map((g) => (
@@ -161,7 +162,7 @@ function PullToRefresh() {
   }, []);
   if (!pull && !busy) return null;
   return (
-    <div className={`ptr${busy ? ' spin' : ''}`} style={{ opacity: busy ? 1 : Math.min(1, pull / 40), transform: busy ? undefined : `translateY(${pull - 40}px) rotate(${pull * 4}deg)` }} role="status" aria-label="Aktualisieren">
+    <div className={`ptr${busy ? ' spin' : ''}`} style={{ opacity: busy ? 1 : Math.min(1, pull / 40), transform: busy ? undefined : `translateY(${pull - 40}px) rotate(${pull * 4}deg)` }} role="status" aria-label="Atualizar">
       <RefreshCw size={18} />
     </div>
   );
@@ -193,6 +194,7 @@ export function IosLayer({ userId }: { userId: string }) {
   return (
     <>
       <InstallSheet userId={userId} />
+      <MobilePushBanner />
       <Shortcuts />
       <PullToRefresh />
     </>

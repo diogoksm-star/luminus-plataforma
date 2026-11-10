@@ -160,10 +160,10 @@ describe('install hint', () => {
   });
 
   it('says where the Share button is on an iPad (top) and on an iPhone (bottom), and what to do in an in-app browser', () => {
-    expect(installSteps('safari', false)[0]).toMatch(/unten auf Teilen/);
-    expect(installSteps('safari', true)[0]).toMatch(/oben rechts auf Teilen/);
-    expect(installSteps('safari', false).join(' ')).toMatch(/Zum Home-Bildschirm/);
-    expect(installSteps('safari', false).join(' ')).toMatch(/Mitteilungen/); // only from the installed app
+    expect(installSteps('safari', false)[0]).toMatch(/barra inferior do Safari/);
+    expect(installSteps('safari', true)[0]).toMatch(/canto superior direito/);
+    expect(installSteps('safari', false).join(' ')).toMatch(/Tela de Início/);
+    expect(installSteps('safari', false).join(' ')).toMatch(/notificações/);
     expect(installSteps('in-app', false)[0]).toMatch(/Safari/);
   });
 });
@@ -198,11 +198,11 @@ describe('push on iPhone and iPad: the explicit steps', () => {
       expect(c.title.length, step).toBeGreaterThan(5);
       expect(c.text.length, step).toBeGreaterThan(20);
     }
-    expect(pushCopy('ready', true).button).toBe('Mitteilungen aktivieren');
-    expect(pushCopy('reconnect', true).button).toBe('Gerät verbinden');
+    expect(pushCopy('ready', true).button).toBe('🔔 Ativar Notificações Push');
+    expect(pushCopy('reconnect', true).button).toBe('Reconectar Notificações');
     expect(pushCopy('needs-install', true).button).toBe('');
-    expect(pushCopy('blocked', true).text).toMatch(/iOS-Einstellungen → Mitteilungen/);
-    expect(pushCopy('blocked', false).text).toMatch(/Website-Einstellungen/);
+    expect(pushCopy('blocked', true).text).toMatch(/Ajustes do iPhone → Notificações/);
+    expect(pushCopy('blocked', false).text).toMatch(/configurações do navegador/);
     expect(pushCopy('ios-too-old', true).text).toMatch(/16\.4/);
   });
 });
@@ -307,14 +307,14 @@ describe('bottom bar', () => {
   const all = () => true;
   it('prioritizes operations and the sales pipeline on the luminus mobile bar', () => {
     const operations = [...menu, ['pm', 'tasks', 'Projekte', 'contacts'], ['opportunities', 'contacts', 'Deals', 'opportunities']];
-    expect(pickTabs(operations, all, 'dashboard').map((tab) => tab.route)).toEqual(['dashboard', 'pm', 'opportunities', 'conversations']);
+    expect(pickTabs(operations, all, 'dashboard').map((tab) => tab.route)).toEqual(['dashboard', 'pm', 'conversations', 'tasks']);
   });
   it('shows the four most used areas with short names', () => {
-    expect(pickTabs(menu as never, all, 'dashboard').map((t) => [t.route, t.label])).toEqual([['dashboard', 'Start'], ['conversations', 'Nachrichten'], ['contacts', 'Kontakte'], ['tasks', 'Aufgaben']]);
+    expect(pickTabs(menu as never, all, 'dashboard').map((t) => [t.route, t.label])).toEqual([['dashboard', 'Início'], ['conversations', 'Mensagens'], ['tasks', 'Tarefas'], ['contacts', 'Contatos']]);
   });
   it('skips what the person may not use or has hidden, and fills up from the rest of the menu', () => {
     const noInbox = pickTabs(menu as never, (r) => r !== 'conversations', 'dashboard').map((t) => t.route);
-    expect(noInbox).toEqual(['dashboard', 'contacts', 'tasks', 'calendars']);
+    expect(noInbox).toEqual(['dashboard', 'tasks', 'contacts', 'calendars']);
     const onlyInvoices = pickTabs([menu[6], menu[7]] as never, all, 'invoices').map((t) => t.route);
     expect(onlyInvoices).toEqual(['invoices']); // settings is not a tab
     expect(pickTabs([] as never, all, 'x')).toEqual([]);

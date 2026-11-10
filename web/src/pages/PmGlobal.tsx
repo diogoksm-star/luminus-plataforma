@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ago } from '../api';
 import { Icon } from '../icons';
-import { Link, act, navigate } from '../ui';
+import { Link, act, navigate, toast } from '../ui';
 import { Pop, fmtHMS, useTick } from './PmKit';
 import { can, useSession } from '../session';
 
@@ -120,7 +120,12 @@ function Bell() {
                 className="btn small ghost"
                 title="Disparar notificação de teste"
                 onClick={async () => {
-                  await api.post('/api/push/test');
+                  const res = await api.post<any>('/api/push/test');
+                  if (res?.sent) {
+                    toast('✓ Notificação de teste enviada com sucesso para o seu celular!');
+                  } else if (res?.message) {
+                    toast(res.message);
+                  }
                   void load();
                   window.dispatchEvent(new Event('pghl:badge'));
                 }}

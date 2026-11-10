@@ -39,7 +39,7 @@ export function InstallIllustration({ ipad }: { ipad: boolean }) {
     </g>
   );
   return (
-    <svg className="ios-illu" viewBox="0 0 320 132" role="img" aria-label={ipad ? 'Teilen oben rechts in Safari, dann „À Tela de Início“' : 'Teilen unten in Safari, dann „À Tela de Início“'}>
+    <svg className="ios-illu" viewBox="0 0 320 132" role="img" aria-label={ipad ? 'Compartilhar no topo do Safari, depois "Adicionar à Tela de Início"' : 'Compartilhar na barra inferior do Safari, depois "Adicionar à Tela de Início"'}>
       {/* 1 – the browser bar with Share */}
       <rect x="4" y="6" width="140" height="120" rx="14" fill="var(--bg)" stroke="var(--line)" />
       {ipad ? (
@@ -101,7 +101,7 @@ export function InstallSheet({ userId }: { userId: string }) {
   };
   return (
     <Modal
-      title="À Tela de Início hinzufügen"
+      title="Adicionar à Tela de Início"
       onClose={() => later()}
       className="ios-sheet"
       footer={
