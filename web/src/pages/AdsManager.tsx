@@ -349,7 +349,7 @@ function Campaigns() {
     if (opView === 'leads') {
       list = list.filter((c) => (c.metrics?.platform_leads || 0) > 0 || (c.metrics?.crm_leads || 0) > 0 || /lead|capt|lv03|imers/i.test(c.name) || /lead/i.test(c.goal || ''));
     } else if (opView === 'sales') {
-      list = list.filter((c) => (c.metrics?.revenue_cents || 0) > 0 || /conv|venda|compra|checkout|shop/i.test(c.name) || /sale|purchase/i.test(c.goal || ''));
+      list = list.filter((c) => (c.metrics?.revenue_cents || 0) > 0 || (c.metrics?.platform_leads || 0) > 0 || (c.metrics?.deals_won || 0) > 0 || /conv|venda|compra|checkout|shop|dr/i.test(c.name) || /sale|purchase/i.test(c.goal || ''));
     } else if (opView === 'traffic') {
       list = list.filter((c) => (c.metrics?.clicks || 0) > 0 || /trafego|clique|visita/i.test(c.name) || /traffic/i.test(c.goal || ''));
     }
@@ -485,19 +485,19 @@ function Campaigns() {
               ) : opView === 'sales' ? (
                 <>
                   <Stat
-                    label="Vendas Aprovadas"
-                    value={`${int(tot.deals_won)} vendas`}
-                    sub={`CAC: ${tot.cac_cents ? money(tot.cac_cents) : (tot.deals_won ? money(Math.round(tot.spend_cents / tot.deals_won)) : '–')}`}
+                    label="Vendas (Meta × CRM)"
+                    value={`${int(tot.platform_leads)} na Meta`}
+                    sub={`${int(tot.deals_won)} no CRM · CPA Meta: ${tot.platform_leads ? money(Math.round(tot.spend_cents / tot.platform_leads)) : '–'}`}
                   />
                   <Stat
                     label="Ticket Médio"
                     value={tot.deals_won > 0 && tot.effective_revenue_cents > 0 ? money(Math.round(tot.effective_revenue_cents / tot.deals_won)) : '–'}
-                    sub={tot.deals_won > 0 ? `Baseado em ${tot.deals_won} vendas` : 'Aguardando conversões'}
+                    sub={tot.deals_won > 0 ? `Baseado em ${tot.deals_won} vendas no CRM` : 'Aguardando checkout/CRM'}
                   />
                   <Stat
                     label="Receita Atribuída"
-                    value={tot.effective_revenue_cents > 0 ? money(tot.effective_revenue_cents) : 'Sem receita'}
-                    sub={tot.roas_type === 'paid' ? 'Faturamento & Pedidos Pagos' : tot.roas_type === 'pipeline' ? 'Negócios Ganhos no CRM' : 'Nenhuma fatura/venda vinculada'}
+                    value={tot.effective_revenue_cents > 0 ? money(tot.effective_revenue_cents) : 'Sem receita no CRM'}
+                    sub={tot.roas_type === 'paid' ? 'Faturamento & Pedidos Pagos' : tot.roas_type === 'pipeline' ? 'Negócios Ganhos no CRM' : 'Aguardando webhook do checkout'}
                   />
                   <Stat
                     label="ROAS Real"
@@ -627,8 +627,8 @@ function Campaigns() {
                         </>
                       ) : opView === 'sales' ? (
                         <>
-                          <th className="num">Vendas Fechadas</th>
-                          <th className="num">CAC Real</th>
+                          <th className="num">Vendas (Meta / CRM)</th>
+                          <th className="num">CPA Meta / CAC</th>
                           <th className="num">Ticket Médio</th>
                           <th className="num">Receita Atribuída</th>
                           <th className="num">ROAS Real</th>
@@ -735,9 +735,39 @@ function Campaigns() {
                           ) : opView === 'sales' ? (
                             <>
                               <td className="num">
-                                <strong>{m?.deals_won ?? 0} vendas</strong>
+                                {m ? (
+                                  <div>
+                                    <strong style={{ fontSize: 13, color: (m.platform_leads || 0) > 0 ? 'var(--text, #0f172a)' : 'inherit' }}>
+                                      {m.platform_leads || 0} {(m.platform_leads || 0) === 1 ? 'compra na Meta' : 'compras na Meta'}
+                                    </strong>
+                                    <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
+                                      {(m.deals_won || 0) > 0 ? (
+                                        <span style={{ color: '#16a34a' }}>✓ {m.deals_won} no CRM</span>
+                                      ) : (
+                                        <span style={{ color: '#94a3b8' }}>0 no CRM</span>
+                                      )}
+                                    </span>
+                                  </div>
+                                ) : '–'}
                               </td>
-                              <td className="num">{m?.cac_cents ? money(m.cac_cents, m.currency) : (m?.deals_won ? money(Math.round(m.spend_cents / m.deals_won), m.currency) : '–')}</td>
+                              <td className="num">
+                                {m ? (
+                                  <div>
+                                    {(m.platform_leads || 0) > 0 ? (
+                                      <strong>{money(Math.round(m.spend_cents / m.platform_leads), m.currency)}</strong>
+                                    ) : (
+                                      '–'
+                                    )}
+                                    <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
+                                      {(m.deals_won || 0) > 0 ? (
+                                        <span style={{ color: '#16a34a' }}>CAC: {money(Math.round(m.spend_cents / m.deals_won), m.currency)}</span>
+                                      ) : (
+                                        <span>CPA Meta</span>
+                                      )}
+                                    </span>
+                                  </div>
+                                ) : '–'}
+                              </td>
                               <td className="num">
                                 {m && (m.deals_won || 0) > 0 && (m.effective_revenue_cents || 0) > 0
                                   ? money(Math.round(m.effective_revenue_cents! / m.deals_won!), m.currency)

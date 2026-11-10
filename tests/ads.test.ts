@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { startTestApp } from './helpers.js';
-import { capiEvent, mapGoogleRow, mapMetaRow, metaLeads, normPhone } from '../server/services/ads.js';
+import { capiEvent, mapGoogleRow, mapMetaRow, metaConversions, metaLeads, metaPurchases, normPhone } from '../server/services/ads.js';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -19,6 +19,9 @@ describe('ads mapping and CAPI hashing', () => {
     });
     expect(metaLeads([{ action_type: 'onsite_conversion.lead_grouped', value: '4' }, { action_type: 'offsite_conversion.fb_pixel_lead', value: '1' }])).toBe(5);
     expect(metaLeads(undefined)).toBe(0);
+    expect(metaPurchases([{ action_type: 'offsite_conversion.fb_pixel_purchase', value: '1' }])).toBe(1);
+    expect(metaPurchases([{ action_type: 'omni_purchase', value: '2' }])).toBe(2);
+    expect(metaConversions([{ action_type: 'purchase', value: '1' }, { action_type: 'lead', value: '2' }])).toBe(3);
   });
 
   it('maps Google Ads rows (cost micros, conversions)', () => {
@@ -194,7 +197,7 @@ describe('report: CPL and ROAS from attribution', () => {
     expect(r.attribution).toBe(true);
     const sommer = r.rows.find((x: any) => x.campaign_id === '100');
     expect(sommer).toMatchObject({ platform: 'meta', campaign_name: 'Sommer', spend_cents: 5000, platform_leads: 10, crm_leads: 2, revenue_cents: 10000, cpl_cents: 2500, roas: 2 });
-    expect(r.rows.find((x: any) => x.campaign_id === '555')).toMatchObject({ platform: 'google', crm_leads: 1, cpl_cents: 1250, roas: 0 });
+    expect(r.rows.find((x: any) => x.campaign_id === '555')).toMatchObject({ platform: 'google', crm_leads: 1, cpl_cents: 1250, roas: null });
     expect(r.rows.find((x: any) => x.campaign_id === '200')).toMatchObject({ crm_leads: 0, cpl_cents: null });
     expect(r.totals).toMatchObject({ spend_cents: 6750, crm_leads: 3, revenue_cents: 10000 });
 

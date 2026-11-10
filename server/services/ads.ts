@@ -47,6 +47,37 @@ export function metaLeads(actions: unknown): number {
   return get('lead') || get('onsite_conversion.lead_grouped') + get('offsite_conversion.fb_pixel_lead');
 }
 
+/** Purchase / conversion actions Meta reports for direct sales / e-commerce. */
+export function metaPurchases(actions: unknown): number {
+  const list = Array.isArray(actions) ? actions : [];
+  const get = (t: string) => int(list.find((a: any) => a?.action_type === t)?.value);
+  return (
+    get('purchase') ||
+    get('omni_purchase') ||
+    get('offsite_conversion.fb_pixel_purchase') ||
+    get('onsite_web_app_purchase') ||
+    get('onsite_web_purchase') ||
+    get('web_in_store_purchase')
+  );
+}
+
+/** Purchase revenue reported by Meta Pixel / CAPI in cents. */
+export function metaPurchaseValueCents(actionValues: unknown): number {
+  const list = Array.isArray(actionValues) ? actionValues : [];
+  const get = (t: string) => {
+    const v = list.find((a: any) => a?.action_type === t)?.value;
+    return v != null ? Math.round((Number(v) || 0) * 100) : 0;
+  };
+  return get('purchase') || get('omni_purchase') || get('offsite_conversion.fb_pixel_purchase') || get('onsite_web_app_purchase') || get('onsite_web_purchase');
+}
+
+/** Total conversions reported by Meta: leads + purchases. */
+export function metaConversions(actions: unknown): number {
+  const l = metaLeads(actions);
+  const p = metaPurchases(actions);
+  return l + p;
+}
+
 export function mapMetaRow(r: any): AdsDay {
   return {
     campaign_id: String(r.campaign_id ?? ''),
@@ -55,7 +86,7 @@ export function mapMetaRow(r: any): AdsDay {
     spend_cents: Math.round((Number(r.spend) || 0) * 100),
     impressions: int(r.impressions),
     clicks: int(r.clicks),
-    leads: metaLeads(r.actions),
+    leads: metaConversions(r.actions),
     currency: String(r.account_currency || 'EUR').toUpperCase(),
   };
 }
@@ -64,7 +95,7 @@ export async function fetchMetaInsights(fetcher: typeof fetch, o: { token: strin
   const v = version(o.version, META_API_VERSION, /^v\d{1,2}\.\d$/);
   const params = new URLSearchParams({
     level: 'campaign',
-    fields: 'campaign_id,campaign_name,spend,impressions,clicks,actions,account_currency',
+    fields: 'campaign_id,campaign_name,spend,impressions,clicks,actions,action_values,account_currency',
     time_increment: '1',
     time_range: JSON.stringify({ since: o.since, until: o.until }),
     limit: '500',
