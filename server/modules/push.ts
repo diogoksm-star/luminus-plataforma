@@ -325,7 +325,18 @@ export const pushModule: Module = {
         ? '5 alertas de teste (Lead, Venda, Atrasada, Atribuída e Concluída) enviados para o seu celular!'
         : `${selected[0].title} enviado para o seu celular!`;
 
-      return { ok: true, sent: sentCount, message: msg };
+      const lastSub = db.get<{ last_error: string; last_ok_at: string; endpoint: string }>('SELECT last_error, last_ok_at, endpoint FROM push_subscriptions WHERE user_id = ? LIMIT 1', ctx.user!.id);
+      return {
+        ok: true,
+        sent: sentCount,
+        message: msg,
+        debug: {
+          subject: subject(),
+          last_error: lastSub?.last_error,
+          last_ok_at: lastSub?.last_ok_at,
+          sentCount,
+        },
+      };
     });
     /** The service worker asks here when a push arrived without readable content. */
     router.get('/api/push/latest', 'user', (ctx) => db.get('SELECT title, body, url, tag, kind, location_id, created_at FROM push_log WHERE user_id = ? ORDER BY created_at DESC LIMIT 1', ctx.user!.id) ?? {});
