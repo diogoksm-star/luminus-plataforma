@@ -230,20 +230,20 @@ function Bell() {
         <div className="pm-notes" data-tour="pm-notifications">
           {/* Header */}
           <div className="pm-notes-head">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <strong style={{ fontSize: 15 }}>Notificações</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexShrink: 1 }}>
+              <strong style={{ fontSize: 14 }}>Notificações</strong>
               {data.unread > 0 && (
-                <span style={{ fontSize: 11, background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700, padding: '2px 7px', borderRadius: 10 }}>
+                <span style={{ fontSize: 10.5, background: 'var(--brand, #C9A227)', color: '#000', fontWeight: 700, padding: '2px 6px', borderRadius: 10, whiteSpace: 'nowrap' }}>
                   {data.unread} nova{data.unread === 1 ? '' : 's'}
                 </span>
               )}
             </div>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexShrink: 0 }}>
               {data.unread > 0 && (
                 <button
                   type="button"
                   className="btn small ghost"
-                  style={{ fontSize: 12, padding: '4px 8px' }}
+                  style={{ fontSize: 11.5, padding: '3px 7px', whiteSpace: 'nowrap' }}
                   onClick={async () => {
                     if (await act(() => api.post('/api/push/notifications/read', { all: true }))) void load();
                     window.dispatchEvent(new Event('pghl:badge'));
@@ -255,7 +255,7 @@ function Bell() {
               <button
                 type="button"
                 className="icon-btn"
-                style={{ padding: 4, fontSize: 15 }}
+                style={{ padding: '3px 6px', fontSize: 14 }}
                 onClick={close}
                 aria-label="Fechar"
               >

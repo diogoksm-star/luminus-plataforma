@@ -797,8 +797,8 @@ export function updateTask(app: App, locationId: string, taskId: string, b: any,
   if (completedNow) {
     app.events.emit(locationId, 'task.completed', base);
     if (!opts.noRecurrence) spawnNextOccurrence(app, locationId, cur.id, actor, depth, opts.automationChain);
-    notifyWatchers(app, out, actor, `${actor.name} concluiu "${out.title}"`, `done:${out.id}`);
-  } else if (statusChanged) notifyWatchers(app, out, actor, `${actor.name} moveu "${out.title}" para "${out.status?.name ?? ''}"`, `status:${out.id}:${out.status_id}`);
+    notifyWatchers(app, out, actor, `✅ ${actor.name} concluiu "${out.title}"`, `done:${out.id}`, false);
+  } else if (statusChanged) notifyWatchers(app, out, actor, `${actor.name} moveu "${out.title}" para "${out.status?.name ?? ''}"`, `status:${out.id}:${out.status_id}`, true);
   if (assigneeDelta?.added.length) {
     app.events.emit(locationId, 'task.assigned', { ...base, userIds: assigneeDelta.added });
     notifyAssigned(app, out, assigneeDelta.added, actor);
@@ -807,10 +807,11 @@ export function updateTask(app: App, locationId: string, taskId: string, b: any,
 }
 
 /** Tell the people who watch a task (never the one who did it) – a status change or completion. */
-export function notifyWatchers(app: App, t: TaskOut, actor: Actor, title: string, refBase: string) {
-  for (const u of new Set([...t.watchers, ...t.assignees.map((a) => a.id)])) {
+export function notifyWatchers(app: App, t: TaskOut, actor: Actor, title: string, refBase: string, quiet = true) {
+  const recipients = new Set([...t.watchers, ...t.assignees.map((a) => a.id), ...(t.created_by ? [t.created_by] : [])]);
+  for (const u of recipients) {
     if (u === actor.id) continue;
-    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'status', title, taskId: t.id, projectId: t.project_id, ref: `${refBase}:${u}:${now().slice(0, 16)}`, quiet: true });
+    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'status', title, taskId: t.id, projectId: t.project_id, ref: `${refBase}:${u}:${now().slice(0, 16)}`, quiet });
   }
 }
 
