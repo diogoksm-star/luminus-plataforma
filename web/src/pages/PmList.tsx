@@ -11,6 +11,7 @@ import {
   QuickAdd,
   StatusDot,
   StatusSelect,
+  formatStatusName,
   addDay,
   applyFilters,
   dayOf,
@@ -380,7 +381,7 @@ export function PmList({ project, tasks, filters, meta, opts, onOpts, reload, op
             <option value="">{t('Status…')}</option>
             {project.statuses.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {formatStatusName(s.name)}
               </option>
             ))}
           </select>

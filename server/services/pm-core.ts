@@ -14,19 +14,19 @@ import { hiddenUser } from '../core/permissions.js';
  * `tasks` table, extended by the `pm` module's migration).
  */
 
-export const PRIORITY_LABELS = ['Keine', 'Niedrig', 'Normal', 'Hoch', 'Dringend'];
-const PRIORITY_NAMES: Record<string, number> = { none: 0, keine: 0, low: 1, niedrig: 1, normal: 2, medium: 2, high: 3, hoch: 3, urgent: 4, dringend: 4 };
+export const PRIORITY_LABELS = ['Nenhuma', 'Baixa', 'Normal', 'Alta', 'Urgente'];
+const PRIORITY_NAMES: Record<string, number> = { none: 0, keine: 0, nenhuma: 0, low: 1, niedrig: 1, baixa: 1, normal: 2, medium: 2, high: 3, hoch: 3, alta: 3, urgent: 4, dringend: 4, urgente: 4 };
 export const STATUS_CATEGORIES = ['todo', 'active', 'done'] as const;
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
-export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: 'Zu erledigen', active: 'In Arbeit', done: 'Erledigt' };
+export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: 'A fazer', active: 'Em andamento', done: 'Concluído' };
 export const PROJECT_STATES = ['active', 'paused', 'done', 'archived'] as const;
 export const DEFAULT_STATUSES: { name: string; category: StatusCategory; color: string }[] = [
-  { name: 'Offen', category: 'todo', color: '#94a3b8' },
-  { name: 'In Arbeit', category: 'active', color: '#3b82f6' },
-  { name: 'In Prüfung', category: 'active', color: '#f59e0b' },
-  { name: 'Erledigt', category: 'done', color: '#10b981' },
+  { name: 'A fazer', category: 'todo', color: '#94a3b8' },
+  { name: 'Em andamento', category: 'active', color: '#3b82f6' },
+  { name: 'Em revisão', category: 'active', color: '#f59e0b' },
+  { name: 'Concluído', category: 'done', color: '#10b981' },
 ];
-export const DEFAULT_PROJECT_NAME = 'Allgemein';
+export const DEFAULT_PROJECT_NAME = 'Geral';
 export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'checkbox', 'url'] as const;
 const COLOR = /^#[0-9a-f]{6}$/i;
 

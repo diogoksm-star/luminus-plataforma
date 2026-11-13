@@ -379,6 +379,26 @@ export function PeoplePicker({ team, value, onChange, label: labelProp, single, 
 
 // --- status and priority controls ----------------------------------------------------------------------------------
 
+export const STATUS_TRANSLATIONS: Record<string, string> = {
+  'Offen': 'A fazer',
+  'In Arbeit': 'Em andamento',
+  'In Prüfung': 'Em revisão',
+  'Erledigt': 'Concluído',
+  'Zu erledigen': 'A fazer',
+  'Wartet': 'Aguardando',
+  'Gelöst': 'Resolvido',
+  'Geschlossen': 'Fechado',
+  'Verworfen': 'Descartado',
+  'open': 'A fazer',
+  'in_progress': 'Em andamento',
+  'review': 'Em revisão',
+  'done': 'Concluído',
+  'todo': 'A fazer',
+  'active': 'Em andamento'
+};
+
+export const formatStatusName = (name: string): string => STATUS_TRANSLATIONS[name] ?? name;
+
 export function StatusSelect({ statuses, value, onChange, compact, disabled }: { statuses: Status[]; value: string | null; onChange: (id: string) => void; compact?: boolean; disabled?: boolean }) {
   const cur = statuses.find((s) => s.id === value) ?? statuses[0];
   return (
@@ -387,7 +407,7 @@ export function StatusSelect({ statuses, value, onChange, compact, disabled }: {
       <select value={cur?.id ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-label="Status">
         {statuses.map((s) => (
           <option key={s.id} value={s.id}>
-            {s.name}
+            {formatStatusName(s.name)}
           </option>
         ))}
       </select>
@@ -400,7 +420,7 @@ export function StatusDot({ status }: { status: { name: string; color: string } 
   return (
     <span className="pm-status static" style={{ '--c': status.color } as CSSProperties}>
       <i aria-hidden="true" />
-      {status.name}
+      {formatStatusName(status.name)}
     </span>
   );
 }

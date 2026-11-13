@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Icon } from '../icons';
 import { MoveMenu } from '../xr/MoveMenu';
-import { AvatarStack, DueChip, PriorityFlag, QuickAdd, applyFilters, fmtMinutes, isFiltered, neighbours, taskApi, todayIn, type Filters, type Meta, type ProjectDetail, type Task } from './PmKit';
+import { AvatarStack, DueChip, PriorityFlag, QuickAdd, applyFilters, fmtMinutes, formatStatusName, isFiltered, neighbours, taskApi, todayIn, type Filters, type Meta, type ProjectDetail, type Task } from './PmKit';
 import { useT } from '../i18n';
 
 /** Board (Kanban): one column per status; drag a card to another column or to another place in its column. */
@@ -91,7 +91,7 @@ export function PmBoard({ project, tasks, filters, meta, reload, openTask }: { p
             >
               <header className="pm-col-head" style={{ '--c': s.color } as React.CSSProperties} data-tour="pm-col-head">
                 <i aria-hidden="true" />
-                <strong>{s.name}</strong>
+                <strong>{formatStatusName(s.name)}</strong>
                 <span className="muted small">{list.length}</span>
                 {minutes > 0 && <span className="muted small">· {fmtMinutes(minutes)}</span>}
                 <span className="grow" />
@@ -140,7 +140,7 @@ export function PmBoard({ project, tasks, filters, meta, reload, openTask }: { p
                       >
                         {tk.milestone && <Icon name="flag" size={12} />} {tk.title}
                       </button>
-                      <MoveMenu what={t('Aufgabe „{title}“', { title: tk.title })} current={tk.status_id ?? project.statuses[0]?.id} targets={project.statuses.map((st) => ({ id: st.id, label: st.name }))} onMove={async (status) => ((await taskApi.move(tk.id, { status_id: status })) ? reload() : undefined)} />
+                      <MoveMenu what={t('Aufgabe „{title}“', { title: tk.title })} current={tk.status_id ?? project.statuses[0]?.id} targets={project.statuses.map((st) => ({ id: st.id, label: formatStatusName(st.name) }))} onMove={async (status) => ((await taskApi.move(tk.id, { status_id: status })) ? reload() : undefined)} />
                       {tk.tags.length > 0 && (
                         <div className="pm-chips">
                           {tk.tags.slice(0, 3).map((tag) => (

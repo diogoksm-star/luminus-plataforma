@@ -4,7 +4,7 @@ import { api, currentLocation, setLocation } from '../api';
 import { serverText } from '../i18n';
 import { Badge, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, useLoad } from '../ui';
 import { TaskModal } from './PmTask';
-import { useQuery } from './PmKit';
+import { formatStatusName, useQuery } from './PmKit';
 import { crmLabel, filterOperationsTasks, OWNER_FIELD, ownerOf, ownerPatch } from './luminus-operations-model';
 import './luminus-operations.css';
 
@@ -137,7 +137,7 @@ export function LuminusOperations({ fallback }: { fallback?: ReactNode }) {
               }}>{task.title}</button>{task.tags.includes('a-validar') && <small className="muted lum-task-note">Registro histórico — confirmar o que segue pendente</small>}</td>
               <td>{project?.name ?? 'Sem projeto'}</td>
               <td><select aria-label={`Responsável: ${task.title}`} value={ownerOf(task, people)} disabled={disabled || !canAssign} onChange={event => void update(task, ownerPatch(task, event.target.value, people))}><option value="">Sem responsável</option>{people.map(person => <option key={person.name} value={person.name}>{person.name}</option>)}</select></td>
-              <td><select aria-label={`Situação: ${task.title}`} value={task.status_id ?? ''} disabled={disabled} onChange={event => void update(task, { status_id: event.target.value })}>{project?.statuses.map(status => <option key={status.id} value={status.id}>{status.name}</option>)}</select></td>
+              <td><select aria-label={`Situação: ${task.title}`} value={task.status_id ?? ''} disabled={disabled} onChange={event => void update(task, { status_id: event.target.value })}>{project?.statuses.map(status => <option key={status.id} value={status.id}>{formatStatusName(status.name)}</option>)}</select></td>
               <td><select aria-label={`Fila: ${task.title}`} value={task.custom?.fila_luminus ?? ''} disabled={disabled} onChange={event => void update(task, { custom: { fila_luminus: event.target.value } })}><option value="">Sem fila</option>{QUEUES.map(queue => <option key={queue} value={queue}>{queue}</option>)}</select></td>
               <td><input type="date" aria-label={`Prazo: ${task.title}`} value={task.due_at?.slice(0, 10) ?? ''} disabled={disabled} onChange={event => void update(task, { due_at: event.target.value || null })} /></td>
             </tr>;

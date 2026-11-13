@@ -10,7 +10,7 @@ import { useT } from '../i18n';
 
 const COLORS = ['#94a3b8', '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#059669', '#0891b2', '#dc2626', '#475569'];
 // German labels (message ids of the pm catalog), shown through t()
-const CATEGORY: Record<string, string> = { todo: 'Zu erledigen', active: 'In Arbeit', done: 'Erledigt' };
+const CATEGORY: Record<string, string> = { todo: 'A fazer', active: 'Em andamento', done: 'Concluído' };
 
 export function PmSettings({ project, reload }: { project: ProjectDetail; reload: () => Promise<unknown> }) {
   const t = useT('pm');
