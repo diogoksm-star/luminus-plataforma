@@ -147,6 +147,40 @@ function PmHome() {
               </h2>
               <div className="pm-project-meta">
                 {p.status !== 'active' && <Badge tone={p.status === 'done' ? 'green' : p.status === 'paused' ? 'yellow' : 'gray'}>{t(STATE_LABEL[p.status] ?? '')}</Badge>}
+                {p.status === 'archived' && (
+                  <button
+                    type="button"
+                    className="btn compact small"
+                    style={{ marginLeft: 'auto', padding: '2px 8px', fontSize: '11px', height: '22px' }}
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      if (await act(() => api.patch(`/api/pm/projects/${p.id}`, { status: 'active' }))) {
+                        toast(t('Projekt reaktiviert'));
+                        void list.reload();
+                      }
+                    }}
+                  >
+                    {t('Desarquivar')}
+                  </button>
+                )}
+                {p.status === 'paused' && (
+                  <button
+                    type="button"
+                    className="btn compact small"
+                    style={{ marginLeft: 'auto', padding: '2px 8px', fontSize: '11px', height: '22px' }}
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      if (await act(() => api.patch(`/api/pm/projects/${p.id}`, { status: 'active' }))) {
+                        toast(t('Projekt aktiviert'));
+                        void list.reload();
+                      }
+                    }}
+                  >
+                    {t('Ativar')}
+                  </button>
+                )}
                 {p.is_default && <Badge tone="gray">{t('Standard')}</Badge>}
                 {p.portal_visible && <Badge tone="blue">{t('Im Kundenportal')}</Badge>}
                 {(p.contact_name || p.company_name || p.opportunity_name) && (
@@ -331,6 +365,36 @@ function PmProject({ id }: { id: string }) {
           <ProjectDot color={p.color} size={14} />
           <h1>{p.name}</h1>
           {p.status !== 'active' && <Badge tone={p.status === 'done' ? 'green' : p.status === 'paused' ? 'yellow' : 'gray'}>{t(STATE_LABEL[p.status] ?? '')}</Badge>}
+          {p.status === 'archived' && (
+            <button
+              type="button"
+              className="btn compact small"
+              style={{ padding: '2px 10px', fontSize: '12px', height: '26px' }}
+              onClick={async () => {
+                if (await act(() => api.patch(`/api/pm/projects/${p.id}`, { status: 'active' }))) {
+                  toast(t('Projekt reaktiviert'));
+                  void reload();
+                }
+              }}
+            >
+              {t('Desarquivar Projeto')}
+            </button>
+          )}
+          {p.status === 'paused' && (
+            <button
+              type="button"
+              className="btn compact small"
+              style={{ padding: '2px 10px', fontSize: '12px', height: '26px' }}
+              onClick={async () => {
+                if (await act(() => api.patch(`/api/pm/projects/${p.id}`, { status: 'active' }))) {
+                  toast(t('Projekt aktiviert'));
+                  void reload();
+                }
+              }}
+            >
+              {t('Ativar Projeto')}
+            </button>
+          )}
           {p.portal_visible && <Badge tone="blue">{t('Im Kundenportal')}</Badge>}
         </div>
         <div className="pm-project-sub muted">

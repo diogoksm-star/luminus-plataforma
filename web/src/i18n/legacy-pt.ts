@@ -224,7 +224,7 @@ export const LEGACY_PT: Readonly<Record<string, string>> = {
   "Dashboard": "Visão geral",
   "Berichte": "Relatórios",
   "Projekt": "Projeto",
-  "Konversationen": "Conversas",
+  "Konversationen": "Inbox de Leads",
   "Anrufe": "Chamadas",
   "Kalender": "Calendário",
   "Kontakte": "Contatos",
