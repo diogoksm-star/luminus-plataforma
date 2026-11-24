@@ -28,14 +28,14 @@ function check(q,r){
   var t=q.getAttribute('data-type');
   if(q.hidden||t==='heading')return'';
   var v=r[q.getAttribute('data-name')];
-  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?'Bitte ausfüllen.':'';
-  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return'Bitte eine gültige E-Mail-Adresse angeben.';
+  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?'Por favor, preencha este campo.':'';
+  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return'Por favor, insira um e-mail válido.';
   if(t==='number'){
     var n=Number(String(v).replace(',','.'));
-    if(!isFinite(n))return'Bitte eine Zahl angeben.';
+    if(!isFinite(n))return'Por favor, insira um número válido.';
     var lo=q.getAttribute('data-min'),hi=q.getAttribute('data-max');
-    if(lo!==null&&n<Number(lo))return'Mindestens '+lo+'.';
-    if(hi!==null&&n>Number(hi))return'Höchstens '+hi+'.'}
+    if(lo!==null&&n<Number(lo))return'Mínimo de '+lo+'.';
+    if(hi!==null&&n>Number(hi))return'Máximo de '+hi+'.'}
   return''}
 function clearErr(q){q.removeAttribute('data-bad');var e=q.querySelector('.pf-err');if(e)e.textContent=''}
 $.clearErr=clearErr;
@@ -85,7 +85,7 @@ async function submit(){
     emit('data',data);
     var r=await fetch('/api/public/forms/'+CFG.id+'/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
     var j=await r.json();
-    if(!r.ok)throw new Error(j.error||'Fehler');
+    if(!r.ok)throw new Error(j.error||'Erro');
     $.sub=true;emit('sent',Date.now()-t0);
     var top=window.top||window,res=j.result;
     // on to the payment, the ending's address or the form's thank-you address
