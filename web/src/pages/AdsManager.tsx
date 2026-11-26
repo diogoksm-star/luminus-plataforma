@@ -765,7 +765,7 @@ function Campaigns() {
                                     )}
                                     <span className="muted small" style={{ display: 'block', fontSize: 11, marginTop: 1 }}>
                                       {(m.deals_won || 0) > 0 ? (
-                                        <span style={{ color: '#16a34a' }}>CAC: {money(Math.round(m.spend_cents / m.deals_won), m.currency)}</span>
+                                        <span style={{ color: '#16a34a' }}>CAC: {money(Math.round(m.spend_cents / (m.deals_won ?? 1)), m.currency)}</span>
                                       ) : (
                                         <span>CPA Meta</span>
                                       )}

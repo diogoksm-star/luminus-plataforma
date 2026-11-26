@@ -5,7 +5,7 @@ import type { App } from '../core/app.js';
 import type { Ctx, RawResult } from '../core/http.js';
 import { safeEqual } from '../core/util.js';
 import { BRIDGE_JS } from './office-bridge-js.js';
-import { KINDS, OFFICE_KINDS, isKind, type OfficeKind } from './office-model.js';
+import { EDITABLE_OFFICE_KINDS, KINDS, isEditable, type OfficeKind } from './office-model.js';
 
 /**
  * The browser editors (optional, docs/office.md): unmodified upstream WebAssembly builds unpacked under `PGHL_OFFICE_DIR/<kind>/`
@@ -32,7 +32,7 @@ export function editorDir(kind: OfficeKind): string | null {
   }
 }
 
-export const editorStatus = (): Record<OfficeKind, boolean> => Object.fromEntries(OFFICE_KINDS.map((k) => [k, !!editorDir(k)])) as Record<OfficeKind, boolean>;
+export const editorStatus = () => Object.fromEntries(EDITABLE_OFFICE_KINDS.map((k) => [k, !!editorDir(k)]));
 
 const MIME: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
@@ -87,7 +87,7 @@ const notInstalledPage = (kind: OfficeKind) =>
 
 /** The editor's page: upstream index.html with a nonce on every script and the bridge in front of them. */
 export function editorPage(app: App, ctx: Ctx, kindRaw: string, maxBytes: number): RawResult {
-  if (!isKind(kindRaw)) return plain(404, 'Nicht gefunden');
+  if (!isEditable(kindRaw)) return plain(404, 'Nicht gefunden');
   const kind = kindRaw;
   // Relative asset URLs ("./x.js") need the trailing slash.
   if (!ctx.path.endsWith('/')) return { __raw: true, status: 301, headers: { location: `/office/app/${kind}/${ctx.url.search}` }, body: '' };
@@ -125,7 +125,7 @@ export const bridgeScript = (): RawResult => ({
 
 /** One file of an editor build. Precompressed siblings (`.br`, `.gz` – deploy/office/install.sh writes them) are used when accepted. */
 export function editorAsset(ctx: Ctx, kindRaw: string, name: string): RawResult {
-  if (!isKind(kindRaw) || !ASSET_NAME.test(name) || name === 'index.html') return plain(404, 'Nicht gefunden');
+  if (!isEditable(kindRaw) || !ASSET_NAME.test(name) || name === 'index.html') return plain(404, 'Nicht gefunden');
   const dir = editorDir(kindRaw);
   if (!dir) return plain(404, 'Editor nicht installiert');
   const file = resolve(dir, name);

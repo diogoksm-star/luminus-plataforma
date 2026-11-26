@@ -18,6 +18,18 @@ const CHECKS: Record<string, (b: Buffer) => boolean> = {
   'application/msword': OLE,
   'application/vnd.ms-excel': OLE,
   'application/vnd.ms-powerpoint': OLE,
+  'application/rtf': (b) => b.length >= 5 && b.subarray(0, 5).toString('latin1') === '{\\rtf',
+  'text/rtf': (b) => b.length >= 5 && b.subarray(0, 5).toString('latin1') === '{\\rtf',
+  'audio/mpeg': (b) => b.length >= 3 && (b.subarray(0, 3).toString('latin1') === 'ID3' || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0)),
+  'audio/mp3': (b) => b.length >= 3 && (b.subarray(0, 3).toString('latin1') === 'ID3' || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0)),
+  'audio/wav': (b) => b.length >= 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WAVE',
+  'audio/x-wav': (b) => b.length >= 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WAVE',
+  'audio/ogg': (b) => b.length >= 4 && b.subarray(0, 4).toString('latin1') === 'OggS',
+  'audio/opus': (b) => b.length >= 4 && b.subarray(0, 4).toString('latin1') === 'OggS',
+  'audio/mp4': (b) => (b.length >= 8 && b.subarray(4, 8).toString('latin1') === 'ftyp') || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xf0) === 0xf0),
+  'audio/x-m4a': (b) => b.length >= 8 && b.subarray(4, 8).toString('latin1') === 'ftyp',
+  'audio/aac': (b) => b.length >= 2 && b[0] === 0xff && (b[1] & 0xf0) === 0xf0,
+  'audio/webm': (b) => b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3,
 };
 
 /** Does the content fit the claimed type? Office Open XML / OpenDocument are ZIP containers; text must not be binary or HTML. */
@@ -25,7 +37,7 @@ export function contentMatches(mime: string, buf: Buffer): boolean {
   const check = CHECKS[mime];
   if (check) return check(buf);
   if (/^application\/vnd\.(openxmlformats-officedocument|oasis\.opendocument)\./.test(mime)) return ZIP(buf);
-  if (mime === 'text/plain' || mime === 'text/csv') {
+  if (mime === 'text/plain' || mime === 'text/csv' || mime === 'text/markdown' || mime === 'text/x-markdown') {
     const head = buf.subarray(0, 1024).toString('utf8');
     return !buf.subarray(0, 1024).includes(0) && !/<\s*(script|html|svg|iframe|body)\b/i.test(head);
   }
@@ -43,8 +55,22 @@ const EXT: Record<string, string> = {
   'application/msword': '.doc',
   'application/vnd.ms-excel': '.xls',
   'application/vnd.ms-powerpoint': '.ppt',
+  'application/rtf': '.rtf',
+  'text/rtf': '.rtf',
   'text/plain': '.txt',
+  'text/markdown': '.md',
+  'text/x-markdown': '.md',
   'text/csv': '.csv',
+  'audio/mpeg': '.mp3',
+  'audio/mp3': '.mp3',
+  'audio/wav': '.wav',
+  'audio/x-wav': '.wav',
+  'audio/ogg': '.ogg',
+  'audio/opus': '.opus',
+  'audio/mp4': '.m4a',
+  'audio/x-m4a': '.m4a',
+  'audio/aac': '.aac',
+  'audio/webm': '.webm',
 };
 
 /** File extension for a checked type (Office/OpenDocument keep their usual one from the type name). */

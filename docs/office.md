@@ -66,7 +66,8 @@ and not part of the HyperLevel image. Three ways:
 | `PGHL_OFFICE_BIN_DIR` | Folder with the engines (`wordcraft-cli`, `gridcraft-cli`, `deckcraft-cli`, `pdfcraft-cli`). If one is missing, editing and PDF export of that kind answer with 503 “Office engine not installed”; reading falls back to plain text. |
 | `PGHL_OFFICE_SANDBOX` | `strict` (default): the editor runs in a sandboxed iframe **without** HyperLevel's origin – its code reaches neither cookies nor the API. `same-origin` only if an editor doesn't start without storage of its own (see [Security](#security)). |
 | `PGHL_OFFICE_MAX_MB` | Largest file (every version) in MB, default 25. |
-| `PGHL_OFFICE_QUOTA_MB` | Storage for all versions of all Office files per sub-account in MB, default 2048 (`0` = no limit); above it requests are rejected with 413. |
+| `PGHL_OFFICE_QUOTA_MB` | Storage for all versions of all Office files per sub-account in MiB, default 256 (`0` = no limit); above it requests are rejected with 413. |
+| `PGHL_OFFICE_MIN_FREE_MB` | Keep at least 300 MiB free on the data filesystem after each write (507 if insufficient; 503 if free space cannot be checked). |
 
 Pinned versions and checksums: [deploy/office/versions.env](../deploy/office/versions.env) (as of: documents 0.3.0,
 spreadsheets 0.3.0, presentations 0.3.0, PDF 0.4.0, from the `SHA256SUMS.txt` of the releases). The release files:
@@ -166,8 +167,7 @@ result at most `PGHL_OFFICE_MAX_MB`; the folder is deleted afterwards, and error
   Microsoft Office. Every version is kept, so a bug costs at most the last change.
 - No real-time co-editing (see [Collaboration](#collaboration)), no sharing of individual files with specific
   people, no public links.
-- Older formats (.doc, .xls, .ppt) are not accepted; neither are .odt/.ods/.odp (the editors could open them,
-  but saving is in the Office Open XML format).
+- Older formats (.doc, .xls, .ppt), OpenDocument (.odt/.ods/.odp), images, audio, text/CSV and ZIP are accepted for storage and download. Browser editing remains limited to .docx/.xlsx/.pptx/.pdf when their optional editor is installed. PDF, image and audio previews use the browser directly.
 - The engines are glibc programs for Linux x86_64/aarch64 – not for Alpine (musl) or macOS servers.
 
 ### Known limits

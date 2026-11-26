@@ -14,7 +14,7 @@ import { KINDS, type OfficeCommand, type OfficeKind } from './office-model.js';
  */
 
 /** The program per kind (the upstream release's file names, see deploy/office/). */
-export const ENGINE_BINARIES: Record<OfficeKind, string> = { docx: 'wordcraft-cli', xlsx: 'gridcraft-cli', pptx: 'deckcraft-cli', pdf: 'pdfcraft-cli' };
+export const ENGINE_BINARIES: Partial<Record<OfficeKind, string>> = { docx: 'wordcraft-cli', xlsx: 'gridcraft-cli', pptx: 'deckcraft-cli', pdf: 'pdfcraft-cli' };
 
 export const ENGINE_LIMITS = {
   timeoutMs: 60_000,
@@ -34,7 +34,9 @@ export const binDir = () => (process.env.PGHL_OFFICE_BIN_DIR ?? '').trim();
 export function enginePath(kind: OfficeKind): string | null {
   const dir = binDir();
   if (!dir) return null;
-  const p = join(dir, ENGINE_BINARIES[kind]);
+  const bin = ENGINE_BINARIES[kind];
+  if (!bin) return null;
+  const p = join(dir, bin);
   try {
     if (!statSync(p).isFile()) return null;
     accessSync(p, constants.X_OK);
@@ -44,7 +46,7 @@ export function enginePath(kind: OfficeKind): string | null {
   }
 }
 
-export const engineStatus = (): Record<OfficeKind, boolean> => ({ docx: !!enginePath('docx'), xlsx: !!enginePath('xlsx'), pptx: !!enginePath('pptx'), pdf: !!enginePath('pdf') });
+export const engineStatus = (): Record<string, boolean> => ({ docx: !!enginePath('docx'), xlsx: !!enginePath('xlsx'), pptx: !!enginePath('pptx'), pdf: !!enginePath('pdf') });
 
 interface RunResult {
   code: number;

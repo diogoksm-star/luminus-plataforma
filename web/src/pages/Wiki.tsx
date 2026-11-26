@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
-import { BookText, ChevronDown, ChevronRight, Copy as CopyIcon, FilePlus2, FileText, FileUp, FolderInput, Globe, History, Lock, MessageSquare, MoreHorizontal, PanelLeft, Pencil, Plus, Search, Settings2, Share2, Sparkles, Star, Trash2, Upload } from 'lucide-react';
+import { BookText, ChevronDown, ChevronRight, Copy as CopyIcon, Download, FilePlus2, FileText, FileUp, FolderInput, Globe, History, Lock, MessageSquare, MoreHorizontal, PanelLeft, Paperclip, Pencil, Plus, Search, Settings2, Share2, Sparkles, Star, Trash2, Upload } from 'lucide-react';
+import { KindIcon } from './OfficeParts';
+import { ACCEPT, postBytes, sizeLabel, type OfficeFileRow } from './office-kit';
 import './collab.css';
-import { ApiError, ago, api, dt } from '../api';
+import './office.css';
+import { ApiError, ago, api, currentLocation, dt } from '../api';
 import { Empty, Link, Spinner, act, confirmAsk, navigate, toast, toastError, useLoad } from '../ui';
 import { useSession } from '../session';
 import { Avatar, Menu, Prose, Snippet, useCardStore, useDebounced, withLocation, type CardStore, type Person } from './CollabKit';
@@ -24,6 +27,65 @@ function loadFolds(): { open: Set<string>; closed: Set<string> } {
   } catch {
     return { open: new Set(), closed: new Set() };
   }
+}
+
+
+/** "Documentos vinculados a esta página": files of the Documentos area linked to the page, with open, download and upload. */
+function WikiLinkedDocuments({ pageId }: { pageId: string }) {
+  const docs = useLoad<OfficeFileRow[]>(() => api.get(`/api/office/files?wiki_page_id=${encodeURIComponent(pageId)}`), [pageId]);
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  if (docs.error) return null; // no access to Documentos
+  const list = docs.data ?? [];
+  const upload = async (files: File[]) => {
+    if (!files.length) return;
+    setBusy(true);
+    let ok = 0;
+    for (const f of files) {
+      try {
+        await postBytes('/api/office/files', f, { name: f.name, mime: f.type || 'application/octet-stream', wiki_page_id: pageId });
+        ok++;
+      } catch (e) {
+        toastError(e);
+      }
+    }
+    setBusy(false);
+    if (input.current) input.current.value = '';
+    if (ok) {
+      toast(ok === 1 ? 'Documento enviado e vinculado' : `${ok} documentos enviados e vinculados`);
+      void docs.reload();
+    }
+  };
+  return (
+    <section className="wk-docs" aria-label="Documentos vinculados a esta página">
+      <div className="wk-docs-head">
+        <Paperclip size={15} aria-hidden="true" />
+        <strong>Documentos vinculados{list.length ? ` (${list.length})` : ''}</strong>
+        <button className="btn small secondary" disabled={busy} onClick={() => input.current?.click()}>
+          <Upload size={14} aria-hidden="true" /> {busy ? 'Enviando…' : 'Enviar documento'}
+        </button>
+        <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => void upload([...(e.target.files ?? [])])} aria-label="Enviar documento para esta página" />
+      </div>
+      {list.length > 0 ? (
+        <ul className="wk-docs-list">
+          {list.map((d) => (
+            <li key={d.id}>
+              <KindIcon kind={d.kind} size={18} />
+              <Link to={`office/${d.id}`} className="wk-docs-name">
+                {d.name}
+              </Link>
+              <span className="muted small">{sizeLabel(d.size)}</span>
+              <a className="icon-btn" title="Baixar" aria-label={`Baixar ${d.name}`} href={`/api/office/files/${d.id}/download?locationId=${encodeURIComponent(currentLocation())}`} download>
+                <Download size={14} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !docs.loading && <p className="muted small wk-docs-empty">Nenhum documento ainda. Envie um arquivo ou vincule pela área Documentos (botão Organizar).</p>
+      )}
+    </section>
+  );
 }
 
 export function Wiki({ id }: { id?: string }) {
@@ -918,6 +980,7 @@ function PageView({ id, spaces, pages, people, store, refresh, newChild, openDra
         </div>
       )}
 
+      {!edit && <WikiLinkedDocuments pageId={page.id} />}
       {!edit && (page.children.length > 0 || page.backlinks.length > 0) && (
         <div className="wkp-sub">
           {page.children.length > 0 && (

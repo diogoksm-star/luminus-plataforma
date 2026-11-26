@@ -184,7 +184,9 @@ function pdf(input: BlankInput): Buffer {
 }
 
 export function blankFile(kind: OfficeKind, input: BlankInput = {}): Buffer {
-  return { docx, xlsx, pptx, pdf }[kind](input);
+  const make = ({ docx, xlsx, pptx, pdf } as Partial<Record<OfficeKind, (i: BlankInput) => Buffer>>)[kind];
+  if (!make) throw new Error(`Não é possível criar um arquivo vazio do tipo ${kind}`);
+  return make(input);
 }
 
 // --- reading without an engine -------------------------------------------------------------------------------------------

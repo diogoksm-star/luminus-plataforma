@@ -30,8 +30,6 @@ interface Note {
   created_at: string;
 }
 
-const ICONS: Record<string, string> = { leads: 'contact', appointments: 'calendars', messages: 'chat', lead: 'contact', appointment: 'calendars', call: 'phone', call_missed: 'phone', mention: 'chat', assigned: 'contact', due: 'schedule', overdue: 'flag', comment: 'chat', status: 'ok', timer: 'wait', timesheet: 'schedule', watch: 'opened', budget: 'price', approval: 'shield' };
-
 function Clock({ since }: { since: string }) {
   useTick(1000);
   return <span className="pm-chip-time">{fmtHMS((Date.now() - Date.parse(since)) / 1000)}</span>;

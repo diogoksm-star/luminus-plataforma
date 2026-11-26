@@ -20,7 +20,7 @@ export interface Goal {
 }
 
 /** Always in the core menu (when the person may use them and has not hidden them) – the academy too, so new logins find the tours. */
-export const BASE_CORE = ['dashboard', 'conversations', 'contacts', 'calendars', 'tasks', 'academy'];
+export const BASE_CORE = ['dashboard', 'conversations', 'contacts', 'calendars', 'tasks', 'office', 'academy'];
 /** At most this many entries in the core menu (pinned and promoted areas come on top, the current page always shows). */
 export const CORE_MAX = 11;
 
@@ -41,13 +41,13 @@ export const GOALS: Goal[] = [
     id: 'agency',
     label: 'Agentur',
     text: 'Kunden betreuen: Deals, Websites, Kampagnen, Social Media und Berichte für jeden Kunden.',
-    areas: ['opportunities', 'funnels', 'campaigns', 'social', 'reports'],
+    areas: ['opportunities', 'funnels', 'campaigns', 'social', 'reports', 'office'],
   },
   {
     id: 'office',
     label: 'Rechnungen & Büro',
     text: 'Den Laden führen: Rechnungen und Angebote, Projekte, Zeiterfassung und Buchhaltung.',
-    areas: ['invoices', 'pm', 'time', 'accounting'],
+    areas: ['invoices', 'office', 'pm', 'time', 'accounting'],
   },
   { id: 'all', label: 'Alles', text: 'Alle Bereiche im Menü wie bisher – nichts kommt unter „Mehr“.', areas: [] },
 ];

@@ -24,6 +24,8 @@ services:
         sync: false # Migration: preserve the local secret; do not generate a different key.
       - key: PGHL_DATA_DIR
         value: /data
+      - key: PGHL_OFFICE_QUOTA_MB
+        value: "256"
       - key: PGHL_HOST
         value: 0.0.0.0
       - key: PGHL_BEHIND_PROXY

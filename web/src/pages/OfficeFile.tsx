@@ -1,88 +1,86 @@
+// luminus-native-pt: visualização local de Documentos.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, FileDown, Lock, Pencil, Save, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, FileDown, Lock, Pencil, Save, Settings2, Sparkles, Trash2, Upload } from 'lucide-react';
 import './office.css';
 import { ApiError, ago, api, currentLocation, dt } from '../api';
 import { useT } from '../i18n';
 import { useSession } from '../session';
-import { Badge, Field, Input, Link, Modal, Spinner, Tabs, Textarea, act, confirmAsk, navigate, toast, toastError, useLoad } from '../ui';
-import { ACCEPT, MIME, postBytes, sizeLabel, type OfficeComment, type OfficeDetail, type OfficeStatus, type OfficeVersion } from './office-kit';
+import { Badge, Field, Input, Link, Spinner, Tabs, Textarea, act, confirmAsk, confirmDialog, navigate, toast, toastError, useLoad } from '../ui';
+import { ACCEPT, getFileCategory, postBytes, sizeLabel, type OfficeComment, type OfficeDetail, type OfficeFolder, type OfficeStatus, type OfficeVersion } from './office-kit';
 import { OfficeEditor, type EditorHandle } from './OfficeEditor';
-import { Faces, KindIcon, SetupNote, kindOne, useOpenBy } from './OfficeParts';
+import { Faces, KindIcon, OrganizeDialog, kindOne, useOpenBy } from './OfficeParts';
+import { OfficePdfPreview } from './OfficePdfPreview';
 
 /**
- * One Office file: open it in the browser editor – to edit (with the edit lock, renewed while open and released on "Fertig") or
- * read-only –, versions with restore, comments with @mentions, links, and "Mit KI bearbeiten", which hands the request to the
- * HyperLevel Agent (its office tools save the result as a new version; confirmations happen in the agent panel).
+ * Visualização e gestão completa de um documento: pré-visualização inline (PDF, imagens, áudios, texto),
+ * ações de download, renomear, mover de pasta, vincular à Wiki, versões e comentários.
  */
 
 type Mode = 'closed' | 'edit' | 'read';
 
-function authorText(v: OfficeVersion, t: ReturnType<typeof useT>) {
-  if (v.author_kind === 'agent' && !v.author_name.startsWith('KI-Agent') && !v.author_name.endsWith('(KI-App)')) return t('KI-Agent (im Auftrag von {name})', { name: v.author_name });
-  return v.author_name || t('Unbekannt');
+function authorText(v: OfficeVersion) {
+  if (v.author_kind === 'agent' && !v.author_name.startsWith('KI-Agent') && !v.author_name.endsWith('(KI-App)')) {
+    return `Agente de IA (em nome de ${v.author_name})`;
+  }
+  return v.author_name || 'Desconhecido';
 }
 
-function RenameDialog({ file, onClose, onDone }: { file: OfficeDetail; onClose: () => void; onDone: () => void }) {
-  const t = useT('office');
-  const [name, setName] = useState(file.name.replace(/\.[a-z]+$/i, ''));
-  const save = async () => {
-    const r = await act(() => api.patch(`/api/office/files/${file.id}`, { name }), t('Umbenannt'));
-    if (r) (onDone(), onClose());
-  };
+function TextPreview({ fileId }: { fileId: string }) {
+  const [content, setContent] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setContent(null);
+    fetch(`/api/office/files/${fileId}/raw?locationId=${encodeURIComponent(currentLocation())}`)
+      .then((r) => { if (!r.ok) throw new Error('Falha ao carregar arquivo'); return r.text(); })
+      .then((t) => {
+        if (active) {
+          setContent(t);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fileId]);
+
+  if (loading) return <div className="of-preview-wrap"><Spinner /></div>;
   return (
-    <Modal
-      title={t('Umbenennen')}
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn secondary" onClick={onClose}>
-            {t('Abbrechen')}
-          </button>
-          <button className="btn" onClick={save} disabled={!name.trim()}>
-            {t('Speichern')}
-          </button>
-        </>
-      }
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <Field label={t('Name')}>
-          <Input value={name} onChange={setName} autoFocus maxLength={150} />
-        </Field>
-      </form>
-    </Modal>
+    <div className="of-preview-wrap">
+      <pre className="of-text-preview">{content ?? 'Não foi possível carregar o conteúdo.'}</pre>
+    </div>
   );
 }
 
 function Versions({ file, onChange }: { file: OfficeDetail; onChange: () => void }) {
-  const t = useT('office');
   const restore = async (v: OfficeVersion) => {
-    if (!confirmAsk(t('Version {n} wiederherstellen? Sie wird als neue Version {next} gespeichert – nichts geht verloren.', { n: v.version, next: file.version + 1 }))) return;
-    if (await act(() => api.post(`/api/office/files/${file.id}/versions/${v.version}/restore`), t('Wiederhergestellt'))) onChange();
+    if (!confirmAsk(`Restaurar a versão ${v.version}? Ela será salva como uma nova versão ${file.version + 1} — nada será perdido.`)) return;
+    if (await act(() => api.post(`/api/office/files/${file.id}/versions/${v.version}/restore`), 'Versão restaurada')) onChange();
   };
   return (
     <ol className="of-versions" data-tour="office-versions">
       {file.versions.map((v) => (
         <li key={v.id} className={v.version === file.version ? 'cur' : ''}>
           <div className="of-v-head">
-            <strong>v{v.version}</strong> {v.version === file.version && <Badge tone="green">{t('aktuell')}</Badge>} {v.author_kind === 'agent' && <Badge tone="purple">{t('KI')}</Badge>}
+            <strong>v{v.version}</strong> {v.version === file.version && <Badge tone="green">atual</Badge>} {v.author_kind === 'agent' && <Badge tone="purple">IA</Badge>}
             <span className="muted small">{dt(v.created_at)}</span>
           </div>
           <div className="small">
-            {authorText(v, t)} · {sizeLabel(v.size)}
+            {authorText(v)} · {sizeLabel(v.size)}
           </div>
-          {v.message && <div className="muted small">{v.message}</div>}
+          {v.message && <div className="muted small">{v.message === 'Hochgeladen' ? 'Arquivo enviado' : v.message}</div>}
           <div className="of-v-actions">
             <a className="btn small secondary" href={`/api/office/files/${file.id}/download?version=${v.version}&locationId=${encodeURIComponent(currentLocation())}`} download>
-              <Download size={14} aria-hidden="true" /> {t('Herunterladen')}
+              <Download size={14} aria-hidden="true" /> Baixar
             </a>
             {v.version !== file.version && (
               <button className="btn small secondary" onClick={() => restore(v)}>
-                {t('Wiederherstellen')}
+                Restaurar
               </button>
             )}
           </div>
@@ -93,7 +91,6 @@ function Versions({ file, onChange }: { file: OfficeDetail; onChange: () => void
 }
 
 function Comments({ file }: { file: OfficeDetail }) {
-  const t = useT('office');
   const session = useSession();
   const list = useLoad<OfficeComment[]>(() => api.get(`/api/office/files/${file.id}/comments`), [file.id]);
   const team = useLoad<{ id: string; name: string }[]>(() => api.get('/api/office/people'), []);
@@ -101,7 +98,7 @@ function Comments({ file }: { file: OfficeDetail }) {
   const [toVersion, setToVersion] = useState(false);
   const send = async () => {
     if (!body.trim()) return;
-    const r = await act(() => api.post(`/api/office/files/${file.id}/comments`, { body, ...(toVersion ? { version: file.version } : {}) }), t('Kommentar gespeichert'));
+    const r = await act(() => api.post(`/api/office/files/${file.id}/comments`, { body, ...(toVersion ? { version: file.version } : {}) }), 'Comentário enviado');
     if (r) {
       setBody('');
       void list.reload();
@@ -110,7 +107,7 @@ function Comments({ file }: { file: OfficeDetail }) {
   const all = list.data ?? [];
   return (
     <div className="of-comments" data-tour="office-comments">
-      {!all.length && <p className="muted small">{t('Noch keine Kommentare.')}</p>}
+      {!all.length && <p className="muted small">Nenhum comentário ainda.</p>}
       {all.map((c) => (
         <div key={c.id} className={`of-comment${c.resolved_at ? ' done' : ''}${c.parent_id ? ' reply' : ''}`}>
           <div className="of-v-head">
@@ -119,24 +116,24 @@ function Comments({ file }: { file: OfficeDetail }) {
           <p>{c.body}</p>
           <div className="of-v-actions">
             <button className="btn small secondary" onClick={async () => (await act(() => api.patch(`/api/office/files/${file.id}/comments/${c.id}`, { resolved: !c.resolved_at }))) && list.reload()}>
-              {c.resolved_at ? t('Wieder öffnen') : t('Erledigt')}
+              {c.resolved_at ? 'Reabrir' : 'Concluído'}
             </button>
             {(c.author_id === session.user.id || session.user.role === 'admin') && (
-              <button className="btn small secondary" aria-label={t('Kommentar löschen')} onClick={async () => confirmAsk(t('Kommentar löschen?')) && (await act(() => api.del(`/api/office/files/${file.id}/comments/${c.id}`))) && list.reload()}>
+              <button className="btn small secondary" aria-label="Excluir comentário" onClick={async () => confirmAsk('Excluir este comentário?') && (await act(() => api.del(`/api/office/files/${file.id}/comments/${c.id}`))) && list.reload()}>
                 <Trash2 size={14} aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
       ))}
-      <Field label={t('Neuer Kommentar')} hint={t('Mit @Name erwähnst du jemanden aus dem Team: {names}', { names: (team.data ?? []).map((u) => u.name).slice(0, 6).join(', ') })}>
+      <Field label="Novo comentário" hint={team.data?.length ? `Com @Nome você menciona alguém da equipe: ${team.data.map((u) => u.name).slice(0, 4).join(', ')}` : undefined}>
         <Textarea value={body} onChange={setBody} rows={3} maxLength={4000} />
       </Field>
       <label className="of-check">
-        <input type="checkbox" checked={toVersion} onChange={(e) => setToVersion(e.target.checked)} /> {t('Zu Version {n}', { n: file.version })}
+        <input type="checkbox" checked={toVersion} onChange={(e) => setToVersion(e.target.checked)} /> Vincular à versão v{file.version}
       </label>
       <button className="btn" onClick={send} disabled={!body.trim()}>
-        {t('Kommentieren')}
+        Comentar
       </button>
     </div>
   );
@@ -145,84 +142,121 @@ function Comments({ file }: { file: OfficeDetail }) {
 function AiBox({ file, status, lockedByOther }: { file: OfficeDetail; status: OfficeStatus; lockedByOther: string | null }) {
   const t = useT('office');
   const [text, setText] = useState('');
-  const one = kindOne(t)[file.kind];
+  const one = kindOne(t)[file.kind] || 'arquivo';
   const send = () => {
-    const prompt = t('Bearbeite die Office-Datei „{name}“ ({one}, ID {id}, aktuell Version {v}) mit den Office-Werkzeugen (zuerst ghl_office_read, dann ghl_office_edit mit base_version {v}): {wish}', { name: file.name, one, id: file.id, v: file.version, wish: text.trim() });
+    const prompt = `Analise ou edite o documento "${file.name}" (${one}, ID ${file.id}, versão atual v${file.version}): ${text.trim()}`;
     window.dispatchEvent(new CustomEvent('pghl:agent', { detail: { prompt } }));
     setText('');
+    toast('Instrução enviada ao Agente de IA');
   };
   return (
     <div className="of-ai" data-tour="office-ai">
-      <p className="muted small">{t('Beschreibe, was der KI-Agent an der Datei ändern soll. Er speichert das Ergebnis als neue Version – du kannst jederzeit zurück.')}</p>
-      {!status.engines[file.kind] && <p className="of-note small">{t('Ohne Office-Engine kann der Agent die Datei nur lesen, nicht ändern.')}</p>}
-      {lockedByOther && <p className="of-note small">{t('{name} bearbeitet die Datei gerade – Änderungen des Agenten werden abgelehnt, bis die Sperre frei ist.', { name: lockedByOther })}</p>}
-      <Textarea value={text} onChange={setText} rows={4} placeholder={t('z. B. „Ersetze im Angebot den Preis durch 4.900 € und mache die Überschrift fett“')} aria-label={t('Auftrag an den KI-Agenten')} maxLength={2000} />
+      <p className="muted small">Descreva o que o Agente de IA deve revisar ou sugerir para este arquivo.</p>
+      {lockedByOther && <p className="of-note small">{lockedByOther} está editando o arquivo no momento.</p>}
+      <Textarea value={text} onChange={setText} rows={4} placeholder="Ex.: Resuma os pontos principais deste documento em 3 tópicos" aria-label="Instrução para a IA" maxLength={2000} />
       <button className="btn" disabled={!text.trim()} onClick={send}>
-        <Sparkles size={16} aria-hidden="true" /> {t('An den KI-Agenten geben')}
+        <Sparkles size={16} aria-hidden="true" /> Pedir ao Agente de IA
       </button>
     </div>
   );
 }
 
-function LinksPanel({ file, onChange }: { file: OfficeDetail; onChange: () => void }) {
-  const t = useT('office');
+function LinksPanel({ file, onChange, onOrganize }: { file: OfficeDetail; onChange: () => void; onOrganize: () => void }) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<{ contacts: any[]; opportunities: any[] } | null>(null);
+
   useEffect(() => {
     if (q.trim().length < 2) return setHits(null);
     const timer = setTimeout(() => api.get(`/api/search?q=${encodeURIComponent(q.trim())}`).then(setHits).catch(() => setHits(null)), 250);
     return () => clearTimeout(timer);
   }, [q]);
+
   const link = async (patch: Record<string, string | null>) => {
-    if (await act(() => api.patch(`/api/office/files/${file.id}`, patch), t('Verknüpfung gespeichert'))) {
+    if (await act(() => api.patch(`/api/office/files/${file.id}`, patch), 'Vínculo salvo')) {
       setQ('');
       onChange();
     }
   };
+
   return (
     <div className="of-links">
       <dl>
-        <dt>{t('Kontakt')}</dt>
+        <dt>Pasta</dt>
+        <dd>
+          {file.folder ? (
+            <span className="of-badge-tag of-badge-folder">{file.folder}</span>
+          ) : (
+            <span className="muted small">Sem pasta</span>
+          )}{' '}
+          <button className="btn small secondary" onClick={onOrganize}>
+            Alterar pasta
+          </button>
+        </dd>
+
+        <dt>Wiki</dt>
+        <dd>
+          {file.wiki_page_title ? (
+            <>
+              <Link to={`wiki/${file.wiki_page_id}`}>{file.wiki_page_title}</Link>{' '}
+              <button className="btn small secondary" onClick={() => link({ wiki_page_id: null })}>
+                Desvincular
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="muted small">—</span>{' '}
+              <button className="btn small secondary" onClick={onOrganize}>
+                Vincular
+              </button>
+            </>
+          )}
+        </dd>
+
+        <dt>Contato</dt>
         <dd>
           {file.contact_id ? (
             <>
-              <Link to={`contacts/${file.contact_id}`}>{file.contact_name || t('Kontakt')}</Link>{' '}
+              <Link to={`contacts/${file.contact_id}`}>{file.contact_name || 'Contato'}</Link>{' '}
               <button className="btn small secondary" onClick={() => link({ contact_id: null })}>
-                {t('Lösen')}
+                Desvincular
               </button>
             </>
           ) : (
-            '–'
+            '—'
           )}
         </dd>
-        <dt>{t('Deal')}</dt>
+
+        <dt>Negócio / Deal</dt>
         <dd>
           {file.deal_id ? (
             <>
-              <Link to={`opportunities/${file.deal_id}`}>{file.deal_name || t('Deal')}</Link>{' '}
+              <Link to={`opportunities/${file.deal_id}`}>{file.deal_name || 'Negócio'}</Link>{' '}
               <button className="btn small secondary" onClick={() => link({ deal_id: null })}>
-                {t('Lösen')}
+                Desvincular
               </button>
             </>
           ) : (
-            '–'
+            '—'
           )}
         </dd>
+
         {file.project_id && (
           <>
-            <dt>{t('Projekt')}</dt>
+            <dt>Projeto</dt>
             <dd>
-              <Link to={`pm/${file.project_id}`}>{file.project_name || t('Projekt')}</Link>
+              <Link to={`pm/${file.project_id}`}>{file.project_name || 'Projeto'}</Link>
             </dd>
           </>
         )}
-        <dt>{t('Angelegt')}</dt>
+
+        <dt>Criado em</dt>
         <dd>
           {dt(file.created_at)} · {file.created_by_name}
         </dd>
       </dl>
-      <Field label={t('Mit Kontakt oder Deal verknüpfen')}>
-        <Input value={q} onChange={setQ} placeholder={t('Name oder E-Mail suchen …')} />
+
+      <Field label="Vincular a contato ou negócio">
+        <Input value={q} onChange={setQ} placeholder="Pesquisar nome ou e-mail…" />
       </Field>
       {hits && (
         <div className="of-hits">
@@ -236,7 +270,7 @@ function LinksPanel({ file, onChange }: { file: OfficeDetail; onChange: () => vo
               {o.name}
             </button>
           ))}
-          {!hits.contacts?.length && !hits.opportunities?.length && <span className="muted small">{t('Nichts gefunden.')}</span>}
+          {!hits.contacts?.length && !hits.opportunities?.length && <span className="muted small">Nenhum resultado encontrado.</span>}
         </div>
       )}
     </div>
@@ -244,25 +278,27 @@ function LinksPanel({ file, onChange }: { file: OfficeDetail; onChange: () => vo
 }
 
 export function OfficeFile({ id }: { id: string }) {
-  const t = useT('office');
   const session = useSession();
   const file = useLoad<OfficeDetail>(() => api.get(`/api/office/files/${id}`), [id]);
   const status = useLoad<OfficeStatus>(() => api.get('/api/office/status'), []);
+  const folders = useLoad<OfficeFolder[]>(() => api.get('/api/office/folders'), []);
+
   const [mode, setMode] = useState<Mode>('closed');
   const [tab, setTab] = useState('versions');
-  const [rename, setRename] = useState(false);
+  const [organize, setOrganize] = useState(false);
+
   const editor = useRef<EditorHandle>(null);
   const upload = useRef<HTMLInputElement>(null);
   const openBy = useOpenBy(id);
+
   const f = file.data;
   const s = status.data;
   const lock = f?.lock ?? null;
   const mine = !!lock && lock.user_id === session.user.id;
   const lockedByOther = lock && !mine ? lock.user_name : null;
 
-  const reload = useCallback(() => void file.reload(), [file.reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = useCallback(() => void file.reload(), [file.reload]);
 
-  // While editing: renew the lock, release it when leaving (also when the tab closes).
   useEffect(() => {
     if (mode !== 'edit' || !s) return;
     const renew = setInterval(() => {
@@ -293,137 +329,205 @@ export function OfficeFile({ id }: { id: string }) {
       setMode('edit');
       reload();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 423 && confirmAsk(`${e.message}\n\n${t('Jetzt schreibgeschützt öffnen?')}`)) setMode('read');
-      else if (!(e instanceof ApiError && e.status === 423)) toastError(e);
+      if (e instanceof ApiError && e.status === 423 && confirmAsk(`${e.message}\n\nAbrir em modo somente leitura agora?`)) {
+        setMode('read');
+      } else if (!(e instanceof ApiError && e.status === 423)) {
+        toastError(e);
+      }
     }
   };
+
   const done = () => {
     setMode('closed');
     setTimeout(reload, 300);
   };
+
   const uploadVersion = async (list: FileList | null) => {
     const one = list?.[0];
     if (upload.current) upload.current.value = '';
     if (!one) return;
     try {
-      await postBytes(`/api/office/files/${id}/versions`, one, { message: t('Neue Fassung hochgeladen: {name}', { name: one.name }) });
-      toast(t('Als neue Version gespeichert'));
+      await postBytes(`/api/office/files/${id}/versions`, one, { message: `Nova versão enviada: ${one.name}` });
+      toast('Nova versão enviada com sucesso');
       reload();
     } catch (e) {
       toastError(e);
     }
   };
+
   const exportPdf = async () => {
-    const r = await act(() => api.post<{ id: string }>(`/api/office/files/${id}/export-pdf`, {}), t('PDF angelegt'));
+    const r = await act(() => api.post<{ id: string }>(`/api/office/files/${id}/export-pdf`, {}), 'PDF gerado com sucesso');
     if (r) navigate(`office/${r.id}`);
   };
+
   const remove = async () => {
-    if (!confirmAsk(t('„{name}“ mit allen {n} Versionen löschen?', { name: f.name, n: f.versions.length }))) return;
-    if (await act(() => api.del(`/api/office/files/${id}`), t('Gelöscht'))) navigate('office');
+    if (!(await confirmDialog(`Excluir "${f.name}" com todas as versões? Isso não pode ser desfeito.`, { danger: true, confirm: 'Excluir' }))) return;
+    if (await act(() => api.del(`/api/office/files/${id}`), 'Arquivo excluído')) navigate('office');
   };
-  const editorReady = s.editors[f.kind];
+
+  const editorReady = !!s.editors[f.kind];
   const others = openBy.filter((p) => p.user_id !== session.user.id);
+  const rawUrl = `/api/office/files/${id}/raw?locationId=${encodeURIComponent(currentLocation())}`;
+  const cat = getFileCategory(f.kind);
+
+  const tabs: [string, string][] = [
+    ['versions', 'Versões'],
+    ['comments', 'Comentários'],
+    ['links', 'Vínculos'],
+    ['ai', 'Agente IA'],
+  ];
 
   return (
     <div className={`of-page of-file${mode !== 'closed' ? ' editing' : ''}`}>
       <div className="of-head">
-        <Link to="office" className="btn small secondary" label={t('Zurück zu allen Dateien')}>
-          <ArrowLeft size={14} aria-hidden="true" /> {t('Alle Dateien')}
+        <Link to="office" className="btn small secondary" label="Voltar para todos os arquivos">
+          <ArrowLeft size={14} aria-hidden="true" /> Todos os arquivos
         </Link>
         <h1 className="of-title">
-          <KindIcon kind={f.kind} size={22} /> {f.name}
-          <button className="icon-btn" onClick={() => setRename(true)} aria-label={t('Umbenennen')} title={t('Umbenennen')}>
+          <KindIcon kind={f.kind} size={24} /> {f.name}
+          <button className="icon-btn" onClick={() => setOrganize(true)} aria-label="Renomear" title="Renomear">
             <Pencil size={15} aria-hidden="true" />
           </button>
         </h1>
         <span className="of-meta">
-          <Badge>{`v${f.version}`}</Badge> {lock && <Badge tone={mine ? 'green' : 'yellow'}>{mine ? t('Von dir ausgecheckt') : t('{name} bearbeitet gerade – schreibgeschützt', { name: lock.user_name })}</Badge>}{' '}
-          <Faces list={others} label={t('Gerade geöffnet von {names}', { names: others.map((p) => p.name).join(', ') })} />
+          <Badge>{`v${f.version}`}</Badge>
+          {f.folder && (
+            <span className="of-badge-tag of-badge-folder">
+              Pasta: {f.folder}
+            </span>
+          )}
+          {f.wiki_page_title && (
+            <span className="of-badge-tag of-badge-wiki">
+              Wiki: {f.wiki_page_title}
+            </span>
+          )}
+          {lock && (
+            <Badge tone={mine ? 'green' : 'yellow'}>
+              {mine ? 'Em edição por você' : `${lock.user_name} está editando`}
+            </Badge>
+          )}
+          <Faces list={others} label={`Aberto agora por ${others.map((p) => p.name).join(', ')}`} />
         </span>
         <div className="of-actions">
           {mode === 'closed' && editorReady && (
             <>
               <button className="btn" onClick={startEdit} disabled={!!lockedByOther} data-tour="office-edit">
-                <Pencil size={16} aria-hidden="true" /> {t('Bearbeiten')}
+                <Pencil size={16} aria-hidden="true" /> Editar no navegador
               </button>
               <button className="btn secondary" onClick={() => setMode('read')}>
-                <Lock size={16} aria-hidden="true" /> {t('Schreibgeschützt öffnen')}
+                <Lock size={16} aria-hidden="true" /> Abrir leitura
               </button>
             </>
           )}
           {mode === 'edit' && (
             <>
-              <button className="btn" onClick={() => editor.current?.save()} title={t('Speichert im Editor (wie Strg+S) – als neue Version')}>
-                <Save size={16} aria-hidden="true" /> {t('Speichern')}
+              <button className="btn" onClick={() => editor.current?.save()} title="Salvar nova versão (Ctrl+S)">
+                <Save size={16} aria-hidden="true" /> Salvar
               </button>
               <button className="btn secondary" onClick={done}>
-                {t('Fertig')}
+                Concluir
               </button>
             </>
           )}
           {mode === 'read' && (
             <button className="btn secondary" onClick={done}>
-              {t('Schließen')}
+              Fechar
             </button>
           )}
-          <a className="btn secondary" href={`/api/office/files/${id}/download?locationId=${encodeURIComponent(currentLocation())}`} download>
-            <Download size={16} aria-hidden="true" /> {t('Herunterladen')}
+          <a
+            className="btn secondary"
+            href={`/api/office/files/${id}/download?locationId=${encodeURIComponent(currentLocation())}`}
+            download
+            title="Baixar arquivo diretamente"
+          >
+            <Download size={16} aria-hidden="true" /> Baixar
           </a>
-          <button className="btn secondary" onClick={() => upload.current?.click()} disabled={!!lockedByOther}>
-            <Upload size={16} aria-hidden="true" /> {t('Neue Version hochladen')}
+          <button className="btn secondary" onClick={() => setOrganize(true)} title="Renomear, mover de pasta ou vincular à Wiki">
+            <Settings2 size={16} aria-hidden="true" /> Organizar
           </button>
-          <input ref={upload} type="file" hidden accept={ACCEPT.split(',').filter((x) => x.includes(f.kind) || x === MIME[f.kind]).join(',')} onChange={(e) => void uploadVersion(e.target.files)} aria-label={t('Neue Version hochladen')} />
+          <button className="btn secondary" onClick={() => upload.current?.click()} disabled={!!lockedByOther} title="Enviar nova versão deste arquivo">
+            <Upload size={16} aria-hidden="true" /> Nova versão
+          </button>
+          <input
+            ref={upload}
+            type="file"
+            hidden
+            accept={ACCEPT}
+            onChange={(e) => void uploadVersion(e.target.files)}
+            aria-label="Carregar nova versão"
+          />
           {f.kind !== 'pdf' && s.engines[f.kind] && (
             <button className="btn secondary" onClick={exportPdf}>
-              <FileDown size={16} aria-hidden="true" /> {t('Als PDF')}
+              <FileDown size={16} aria-hidden="true" /> Exportar PDF
             </button>
           )}
-          <button className="btn secondary danger-text" onClick={remove} disabled={!!lockedByOther} aria-label={t('Datei löschen')}>
+          <button className="btn secondary danger-text" onClick={remove} disabled={!!lockedByOther} aria-label="Excluir arquivo">
             <Trash2 size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
-      {!editorReady && <SetupNote status={s} />}
-      {mode === 'edit' && f.kind === 'pptx' && !s.engines.pptx && <p className="of-note small">{t('Zum Speichern im Editor „File → Export → PowerPoint Presentation (.pptx)“ (Menü des Editors) wählen – ohne Office-Engine kann HyperLevel das eigene Format des Editors nicht umwandeln.')}</p>}
+
       <div className="of-body">
         <div className="of-main">
           {mode !== 'closed' && editorReady ? (
-            <OfficeEditor ref={editor} file={f} status={s} readonly={mode === 'read'} onSaved={reload} onExported={() => toast(t('In der Dateiliste zu finden'))} />
+            <OfficeEditor ref={editor} file={f} status={s} readonly={mode === 'read'} onSaved={reload} onExported={() => toast('Arquivo exportado')} />
+          ) : cat === 'pdf' ? (
+            <div className="of-preview-wrap of-preview-pdf">
+              <OfficePdfPreview url={rawUrl} name={f.name} />
+              <a className="btn small secondary of-open-full" href={rawUrl} target="_blank" rel="noopener">
+                <ExternalLink size={14} aria-hidden="true" /> Abrir em tela cheia
+              </a>
+            </div>
+          ) : cat === 'image' ? (
+            <div className="of-preview-wrap">
+              <img className="of-preview-img" src={rawUrl} alt={f.name} />
+            </div>
+          ) : cat === 'audio' ? (
+            <div className="of-preview-wrap">
+              <div className="of-audio-card card">
+                <KindIcon kind={f.kind} size={54} />
+                <h3>{f.name}</h3>
+                <p className="muted small">{sizeLabel(f.size)} · Versão v{f.version}</p>
+                <audio controls src={rawUrl} style={{ width: '100%', marginTop: 8 }}>
+                  Seu navegador não suporta reprodução de áudio.
+                </audio>
+              </div>
+            </div>
+          ) : f.kind === 'txt' || f.kind === 'md' || f.kind === 'csv' ? (
+            <TextPreview fileId={id} />
           ) : (
             <div className="of-placeholder card">
-              <KindIcon kind={f.kind} size={42} />
-              <p>
-                <strong>{f.name}</strong>
-              </p>
+              <KindIcon kind={f.kind} size={52} />
+              <h3 style={{ margin: '12px 0 4px' }}>{f.name}</h3>
               <p className="muted small">
-                {t('Version {v} · {size} · zuletzt geändert {when} von {who}', { v: f.version, size: sizeLabel(f.size), when: ago(f.updated_at), who: f.updated_by_name })}
+                Versão v{f.version} · {sizeLabel(f.size)} · Modificado {ago(f.updated_at)} por {f.updated_by_name}
               </p>
-              {editorReady ? (
-                <p className="muted small">{lockedByOther ? t('{name} bearbeitet die Datei gerade. Du kannst sie schreibgeschützt öffnen.', { name: lockedByOther }) : t('„Bearbeiten“ öffnet den Editor im Browser und sperrt die Datei für andere, bis du auf „Fertig“ klickst.')}</p>
-              ) : (
-                <p className="muted small">{t('Der Editor ist auf diesem Server nicht installiert – herunterladen, bearbeiten und als neue Version hochladen, oder den KI-Agenten bitten.')}</p>
-              )}
+              <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+                <a className="btn" href={`/api/office/files/${id}/download?locationId=${encodeURIComponent(currentLocation())}`} download>
+                  <Download size={16} /> Baixar arquivo
+                </a>
+                {editorReady && (
+                  <button className="btn secondary" onClick={startEdit}>
+                    <Pencil size={16} /> Editar no navegador
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
-        <aside className="of-side" aria-label={t('Versionen, Kommentare und KI')}>
-          <Tabs
-            tabs={[
-              ['versions', t('Versionen')],
-              ['comments', f.open_comments ? t('Kommentare ({n})', { n: f.open_comments }) : t('Kommentare')],
-              ['ai', t('Mit KI bearbeiten')],
-              ['links', t('Details')],
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
+
+        <div className="of-side">
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
           {tab === 'versions' && <Versions file={f} onChange={reload} />}
           {tab === 'comments' && <Comments file={f} />}
+          {tab === 'links' && (
+            <LinksPanel file={f} onChange={reload} onOrganize={() => setOrganize(true)} />
+          )}
           {tab === 'ai' && <AiBox file={f} status={s} lockedByOther={lockedByOther} />}
-          {tab === 'links' && <LinksPanel file={f} onChange={reload} />}
-        </aside>
+        </div>
       </div>
-      {rename && <RenameDialog file={f} onClose={() => setRename(false)} onDone={reload} />}
+
+      {organize && <OrganizeDialog file={f} folders={folders.data ?? []} onClose={() => setOrganize(false)} onDone={reload} />}
     </div>
   );
 }

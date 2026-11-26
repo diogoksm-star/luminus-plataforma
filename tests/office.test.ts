@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { exportTenant } from '../server/services/cloud-export.js';
 import { blankFile, extractText } from '../server/services/office-blank.js';
 import { cleanCommands, cleanName, kindOf, writesToCommands } from '../server/services/office-model.js';
-import { blobPath } from '../server/services/office-store.js';
+import { blobPath, checkBytes, maxFileBytes, quotaBytes, minFreeBytes } from '../server/services/office-store.js';
 import { startTestApp } from './helpers.js';
 import { client, type Call } from './security-fixtures.js';
 
@@ -114,12 +114,13 @@ describe('files and versions', () => {
     expect(up.status).toBe(200);
     const f = await up.json();
     expect(f).toMatchObject({ kind: 'docx', name: 'Vertrag.docx', size: bytes.length });
+    expect((await admin('GET', `/api/office/files/${f.id}/versions`)).data[0].message).toBe('Arquivo enviado');
     const b64 = await admin('POST', '/api/office/files', { name: 'Zahlen.xlsx', data: blankFile('xlsx').toString('base64') });
     expect(b64.data.kind).toBe('xlsx');
     // HTML disguised as a document, an executable, an unknown type
     const fake = await admin('POST', '/api/office/files', { name: 'boese.docx', data: Buffer.from('<html><script>alert(1)</script></html>').toString('base64') });
     expect(fake.status).toBe(400);
-    expect(fake.data.error).toContain('passt nicht');
+    expect(fake.data.error).toContain('não corresponde');
     expect((await admin('POST', '/api/office/files', { name: 'x.exe', data: 'TVqQAAMAAAAEAAAA' })).status).toBe(400);
     const dl = await raw(`/api/office/files/${f.id}/download`);
     expect(dl.headers.get('content-disposition')).toContain("filename*=UTF-8''Vertrag.docx");
@@ -134,7 +135,7 @@ describe('files and versions', () => {
     process.env.PGHL_OFFICE_QUOTA_MB = '0.0001';
     const full = await admin('POST', '/api/office/files', { kind: 'pdf', name: 'Voll' });
     expect(full.status).toBe(413);
-    expect(full.data.error).toContain('PGHL_OFFICE_QUOTA_MB');
+    expect(full.data.error).toContain('está cheio');
     delete process.env.PGHL_OFFICE_QUOTA_MB;
   });
 
@@ -381,5 +382,152 @@ describe('browser editor page', () => {
     const tampered = detail.editor_file_url.replace(/\/office\/blob\/([^.]+)\./, (_m: string, p: string) => `/office/blob/${p.slice(0, -2)}xx.`);
     expect((await fetch(t.base + tampered)).status).toBe(404);
     expect((await admin('GET', `/api/office/files/${(await admin('GET', '/api/office/files?kind=docx')).data[0].id}`)).data.editor_file_url).toBeNull();
+  });
+});
+
+describe('Documentos: more kinds, folders, wiki links, previews', () => {
+  it('defaults to 25 MiB per version, 256 MiB per location and a 300 MiB disk reserve', () => {
+    expect(maxFileBytes()).toBe(25 * 1024 * 1024);
+    expect(quotaBytes()).toBe(256 * 1024 * 1024);
+    expect(minFreeBytes()).toBe(300 * 1024 * 1024);
+    expect(() => checkBytes(t.app, A, 'txt', Buffer.alloc(25 * 1024 * 1024 + 1, 65))).toThrow(/25 MB/);
+  });
+
+  it('does not let another location rename or delete a folder', async () => {
+    const folder = (await admin('POST', '/api/office/folders', { name: 'Privada' })).data;
+    const other = client(t.base, { cookie: t.api.cookie, 'x-pghl': '1', 'x-location-id': B });
+    expect((await other('PATCH', `/api/office/folders/${folder.id}`, { name: 'Invadida' })).status).toBe(404);
+    expect((await other('DELETE', `/api/office/folders/${folder.id}`)).status).toBe(404);
+    expect((await otto('GET', '/api/office/folders')).status).toBe(403);
+    expect((await otto('GET', '/api/office/wiki-pages')).status).toBe(403);
+    await admin('DELETE', `/api/office/folders/${folder.id}`);
+  });
+
+  const wav = () => {
+    const b = Buffer.alloc(44 + 800);
+    b.write('RIFF', 0, 'latin1');
+    b.writeUInt32LE(36 + 800, 4);
+    b.write('WAVE', 8, 'latin1');
+    b.write('fmt ', 12, 'latin1');
+    b.writeUInt32LE(16, 16);
+    b.writeUInt16LE(1, 20);
+    b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(8000, 24);
+    b.writeUInt32LE(8000, 28);
+    b.writeUInt16LE(1, 32);
+    b.writeUInt16LE(8, 34);
+    b.write('data', 36, 'latin1');
+    b.writeUInt32LE(800, 40);
+    return b;
+  };
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const up = (name: string, body: Buffer, query = '') =>
+    raw(`/api/office/files?name=${encodeURIComponent(name)}${query}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body });
+  const inB = () => client(t.base, { cookie: t.api.cookie, 'x-pghl': '1', 'x-location-id': B });
+
+  it('accepts audio, images, text, csv and zip by their bytes, refuses HTML, SVG and executables', async () => {
+    const a = await up('Reunião.wav', wav());
+    expect(a.status).toBe(200);
+    expect((await a.json()).kind).toBe('wav');
+    expect((await up('logo.png', png)).status).toBe(200);
+    expect((await up('notas.txt', Buffer.from('Olá, equipe!\nLinha 2'))).status).toBe(200);
+    expect((await up('leads.csv', Buffer.from('nome;email\nAna;ana@example.com'))).status).toBe(200);
+    expect((await up('pacote.zip', Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]))).status).toBe(200);
+    expect((await up('gravacao.mp3', Buffer.concat([Buffer.from('ID3'), Buffer.alloc(32)]))).status).toBe(200);
+    // HTML or scripts under a harmless name, SVG, executables
+    expect((await up('pagina.txt', Buffer.from('<html><script>alert(1)</script></html>'))).status).toBe(400);
+    expect((await up('falso.mp3', Buffer.from('<script>alert(1)</script>'))).status).toBe(400);
+    expect((await up('falso.png', Buffer.from('<svg onload=alert(1)>'))).status).toBe(400);
+    expect((await up('desenho.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status).toBe(400);
+    expect((await up('programa.exe', Buffer.from([0x4d, 0x5a, 0x90, 0]))).status).toBe(400);
+    const audios = (await admin('GET', '/api/office/files?category=audio')).data;
+    expect(audios.map((f: any) => f.kind).sort()).toEqual(['mp3', 'wav']);
+  });
+
+  it('serves previews inline with the checked type, nosniff and no scripts', async () => {
+    const files = (await admin('GET', '/api/office/files?limit=200')).data;
+    const byKind = (k: string) => files.find((f: any) => f.kind === k);
+    const audio = await raw(`/api/office/files/${byKind('wav').id}/raw`);
+    expect(audio.headers.get('content-type')).toBe('audio/wav');
+    expect(audio.headers.get('content-disposition')).toMatch(/^inline/);
+    expect(audio.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(audio.headers.get('content-security-policy')).not.toContain('script');
+    const pdf = await raw(`/api/office/files/${byKind('pdf').id}/raw`);
+    expect(pdf.headers.get('content-type')).toBe('application/pdf');
+    expect(pdf.headers.get('content-security-policy')).toContain("frame-ancestors 'self'");
+    expect(pdf.headers.get('content-security-policy')).not.toContain('script');
+    const txt = await raw(`/api/office/files/${byKind('txt').id}/raw`);
+    expect(txt.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(txt.headers.get('content-security-policy')).toContain('sandbox');
+    const dl = await raw(`/api/office/files/${byKind('png').id}/download`);
+    expect(dl.headers.get('content-disposition')).toMatch(/^attachment/);
+    expect(dl.headers.get('content-security-policy')).toContain('sandbox');
+  });
+
+  it('organises files in folders: create, upload into, move, filter, rename, delete (files stay)', async () => {
+    const folder = await admin('POST', '/api/office/folders', { name: 'Contratos/2026' });
+    expect(folder.status).toBe(200);
+    expect(folder.data.name).toBe('Contratos 2026');
+    expect((await admin('POST', '/api/office/folders', { name: 'Contratos 2026' })).status).toBe(400);
+    const f = await (await up('assinado.pdf', blankFile('pdf'), '&folder=Contratos%202026')).json();
+    expect(f.folder).toBe('Contratos 2026');
+    const wavFile = (await admin('GET', '/api/office/files?category=audio')).data.find((x: any) => x.kind === 'wav');
+    expect((await admin('PATCH', `/api/office/files/${wavFile.id}`, { folder: 'Áudios' })).data.folder).toBe('Áudios');
+    const folders = (await admin('GET', '/api/office/folders')).data;
+    expect(folders.map((x: any) => [x.name, x.file_count])).toEqual([
+      ['Áudios', 1],
+      ['Contratos 2026', 1],
+    ]);
+    expect((await admin('GET', '/api/office/files?folder=Contratos%202026')).data.map((x: any) => x.id)).toEqual([f.id]);
+    expect((await admin('GET', '/api/office/files?folder=__none__')).data.some((x: any) => x.id === f.id)).toBe(false);
+    expect((await admin('GET', '/api/office/files?q=assinado')).data.map((x: any) => x.id)).toEqual([f.id]);
+    expect((await admin('PATCH', `/api/office/folders/${folder.data.id}`, { name: 'Contratos' })).data.name).toBe('Contratos');
+    expect((await admin('GET', `/api/office/files/${f.id}`)).data.folder).toBe('Contratos');
+    expect((await admin('DELETE', `/api/office/folders/${folder.data.id}`)).status).toBe(200);
+    expect((await admin('GET', `/api/office/files/${f.id}`)).data.folder).toBe('');
+    expect((await inB()('GET', '/api/office/folders')).data).toEqual([]);
+  });
+
+  it('links a file to a wiki page of the same sub-account only, and lists it on the page', async () => {
+    const space = (await admin('POST', '/api/wiki/spaces', { name: 'Processos' })).data.id;
+    const page = (await admin('POST', '/api/wiki/pages', { space_id: space, title: 'Onboarding' })).data;
+    expect((await admin('GET', '/api/office/wiki-pages')).data.map((p: any) => p.title)).toContain('Onboarding');
+    const file = (await admin('GET', '/api/office/files?category=image')).data[0];
+    expect((await admin('PATCH', `/api/office/files/${file.id}`, { wiki_page_id: page.id })).data.wiki_page_id).toBe(page.id);
+    expect((await admin('GET', `/api/office/files?wiki_page_id=${page.id}`)).data.map((x: any) => x.id)).toEqual([file.id]);
+    expect((await admin('GET', `/api/office/files/${file.id}`)).data.wiki_page_title).toBe('Onboarding');
+    expect((await (await up('roteiro.txt', Buffer.from('passo 1'), `&wiki_page_id=${page.id}`)).json()).wiki_page_id).toBe(page.id);
+    // a page of another sub-account cannot be linked
+    const b = inB();
+    const bSpace = (await b('POST', '/api/wiki/spaces', { name: 'B' })).data.id;
+    const bPage = (await b('POST', '/api/wiki/pages', { space_id: bSpace, title: 'Segredo' })).data;
+    expect((await admin('PATCH', `/api/office/files/${file.id}`, { wiki_page_id: bPage.id })).status).toBe(400);
+    expect((await admin('PATCH', `/api/office/files/${file.id}`, { wiki_page_id: null })).data.wiki_page_id).toBeNull();
+  });
+
+  it('keeps private Wiki titles out of Documentos and refuses links without Wiki access', async () => {
+    const privateSpace = (await admin('POST', '/api/wiki/spaces', { name: 'Privado', team_access: 'none' })).data.id;
+    const privatePage = (await admin('POST', '/api/wiki/pages', { space_id: privateSpace, title: 'Confidencial' })).data;
+    const f = (await admin('POST', '/api/office/files', { kind: 'pdf', name: 'Compartilhado', wiki_page_id: privatePage.id })).data;
+    expect((await maria('GET', '/api/office/wiki-pages')).data).toEqual([]);
+    expect((await maria('GET', `/api/office/files/${f.id}`)).data.wiki_page_title).toBeNull();
+    expect((await maria('GET', '/api/office/files')).data.find((x: any) => x.id === f.id).wiki_page_title).toBeNull();
+    expect((await maria('PATCH', `/api/office/files/${f.id}`, { wiki_page_id: privatePage.id })).status).toBe(400);
+    await t.api.patch(`/api/users/${mariaId}`, { permissions: ['office', 'contacts', 'wiki'] });
+    expect((await maria('GET', '/api/office/wiki-pages')).data.map((x: any) => x.id)).not.toContain(privatePage.id);
+    expect((await maria('PATCH', `/api/office/files/${f.id}`, { wiki_page_id: privatePage.id })).status).toBe(400);
+  });
+
+  it('refuses writes if the filesystem free-space check is unavailable', () => {
+    const unavailable = { ...t.app, config: { ...t.app.config, dataDir: join(t.app.config.dataDir, 'nonexistent-volume') } };
+    expect(() => checkBytes(unavailable, A, 'txt', Buffer.from('conteúdo'))).toThrow(/verificar o espaço em disco/);
+  });
+
+  it('refuses an upload that would leave the data disk without its reserve', async () => {
+    process.env.PGHL_OFFICE_MIN_FREE_MB = String(1024 * 1024 * 1024);
+    const r = await up('grande.txt', Buffer.from('conteúdo'));
+    delete process.env.PGHL_OFFICE_MIN_FREE_MB;
+    expect(r.status).toBe(507);
+    expect((await r.json()).error).toContain('espaço em disco');
   });
 });

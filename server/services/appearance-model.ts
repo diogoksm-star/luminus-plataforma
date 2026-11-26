@@ -183,31 +183,31 @@ export const PROFILES: Profile[] = [
     id: 'agency',
     label: 'Agentur',
     text: 'Kunden betreuen: Posteingang, Pipeline, Kampagnen, Seiten, Berichte und Rechnungen.',
-    visible: ['boards', 'workspace', 'reports', 'project', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'pm', 'time', 'canvas', 'wiki', 'team-chat', 'campaigns', 'ads', 'workflows', 'social', 'video-studio', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'agents', 'werkstatt', 'marktplatz', 'apps', 'academy'],
+    visible: ['boards', 'workspace', 'reports', 'project', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'office', 'pm', 'time', 'canvas', 'wiki', 'team-chat', 'campaigns', 'ads', 'workflows', 'social', 'video-studio', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'agents', 'werkstatt', 'marktplatz', 'apps', 'academy'],
   },
   {
     id: 'coach',
     label: 'Coach & Kurse',
     text: 'Wissen verkaufen: Kurse, Community, Termine, Funnels, E-Mail und Zahlungen.',
-    visible: ['boards', 'workspace', 'reports', 'conversations', 'calendars', 'contacts', 'opportunities', 'sales', 'tasks', 'surveys', 'campaigns', 'ads', 'workflows', 'social', 'ki-studio', 'ai-studio', 'webinars', 'comment-dm', 'funnels', 'forms', 'courses', 'quizzes', 'community', 'invoices', 'products', 'payment-plans', 'dunning', 'calc', 'reviews', 'accounting', 'agents', 'apps', 'academy'],
+    visible: ['boards', 'workspace', 'reports', 'conversations', 'calendars', 'contacts', 'opportunities', 'sales', 'tasks', 'surveys', 'campaigns', 'ads', 'workflows', 'social', 'ki-studio', 'ai-studio', 'webinars', 'comment-dm', 'funnels', 'forms', 'office', 'courses', 'quizzes', 'community', 'invoices', 'products', 'payment-plans', 'dunning', 'calc', 'reviews', 'accounting', 'agents', 'apps', 'academy'],
   },
   {
     id: 'local',
     label: 'Lokales Business / Handwerk',
     text: 'Anfragen, Termine, Angebote und Rechnungen, dazu Bewertungen und eine einfache Website.',
-    visible: ['boards', 'workspace', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'pm', 'time', 'campaigns', 'ads', 'workflows', 'social', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'inventory', 'personal', 'apps', 'academy'],
+    visible: ['boards', 'workspace', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'office', 'pm', 'time', 'campaigns', 'ads', 'workflows', 'social', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'inventory', 'personal', 'apps', 'academy'],
   },
   {
     id: 'ecommerce',
     label: 'E-Commerce',
     text: 'Käufer gewinnen und halten: Funnels, Produkte, Affiliates, Attribution, Support und Bewertungen.',
-    visible: ['boards', 'workspace', 'reports', 'conversations', 'contacts', 'opportunities', 'sales', 'tasks', 'tickets', 'help-center', 'surveys', 'campaigns', 'ads', 'workflows', 'social', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'products', 'payment-plans', 'dunning', 'affiliates', 'reviews', 'accounting', 'inventory', 'agents', 'apps', 'academy'],
+    visible: ['boards', 'workspace', 'reports', 'conversations', 'contacts', 'opportunities', 'sales', 'tasks', 'office', 'tickets', 'help-center', 'surveys', 'campaigns', 'ads', 'workflows', 'social', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'products', 'payment-plans', 'dunning', 'affiliates', 'reviews', 'accounting', 'inventory', 'agents', 'apps', 'academy'],
   },
   {
     id: 'sales',
     label: 'Vertriebsteam',
     text: 'Pipeline, Anrufe, Firmen und Objekte, Lead-Scoring, Verträge und Auswertungen.',
-    visible: ['boards', 'workspace', 'reports', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'objects', 'opportunities', 'sales', 'tasks', 'team-chat', 'campaigns', 'workflows', 'attribution', 'lead-scoring', 'invoices', 'contracts', 'products', 'dunning', 'agents', 'apps', 'academy'],
+    visible: ['boards', 'workspace', 'reports', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'objects', 'opportunities', 'sales', 'tasks', 'office', 'team-chat', 'campaigns', 'workflows', 'attribution', 'lead-scoring', 'invoices', 'contracts', 'products', 'dunning', 'agents', 'apps', 'academy'],
   },
   { id: 'all', label: 'Alles', text: 'Nichts ausblenden – alle Bereiche bleiben im Menü.', visible: [...MODULE_IDS] },
 ];
@@ -383,7 +383,7 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
       case 'hidden': {
         if (!Array.isArray(v)) throw new Error('Ausgeblendete Bereiche als Liste');
         // Unknown ids (a menu entry that no longer exists) are dropped, not an error.
-        out.hidden = [...new Set(v.map(String).filter((id) => MODULE_IDS.includes(id)))];
+        out.hidden = [...new Set(v.map(String).filter((id) => MODULE_IDS.includes(id) && id !== 'office'))];
         break;
       }
       case 'profile':

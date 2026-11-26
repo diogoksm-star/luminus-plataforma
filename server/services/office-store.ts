@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
 import { HttpError, notFound } from '../core/http.js';
@@ -26,6 +26,8 @@ export interface FileRow {
   contact_id: string | null;
   deal_id: string | null;
   project_id: string | null;
+  folder?: string;
+  wiki_page_id?: string | null;
   created_by: string | null;
   created_by_name: string;
   updated_by_name: string;
@@ -57,8 +59,20 @@ const envMb = (name: string, fallback: number): number | null => {
 };
 /** Largest file (each version) in bytes: PGHL_OFFICE_MAX_MB, default 25 MB. */
 export const maxFileBytes = (): number => envMb('PGHL_OFFICE_MAX_MB', 25) ?? 25 * MB;
-/** All versions of all files of a sub-account: PGHL_OFFICE_QUOTA_MB, default 2048 MB, 0 = no cap. */
-export const quotaBytes = (): number | null => envMb('PGHL_OFFICE_QUOTA_MB', 2048);
+/** All versions of all files of a sub-account: PGHL_OFFICE_QUOTA_MB, default 256 MiB (shared Render disk), 0 = no cap. */
+export const quotaBytes = (): number | null => envMb('PGHL_OFFICE_QUOTA_MB', 256);
+/** Free space that must stay on the data disk after an upload: PGHL_OFFICE_MIN_FREE_MB, default 300 MB (database, backups, logs). */
+export const minFreeBytes = (): number => envMb('PGHL_OFFICE_MIN_FREE_MB', 300) ?? 0;
+
+/** Free bytes on the file system holding the data folder (null where statfs is not available). */
+export function diskFreeBytes(app: App): number | null {
+  try {
+    const s = statfsSync(app.config.dataDir);
+    return Number(s.bavail) * Number(s.bsize);
+  } catch {
+    return null;
+  }
+}
 
 export const officeDir = (app: App) => join(app.config.dataDir, 'office-files');
 export const blobPath = (app: App, blob: string) => join(officeDir(app), blob.replace(/[^A-Za-z0-9._-]/g, ''));
@@ -69,12 +83,15 @@ export function usedBytes(app: App, locationId: string): number {
 
 /** The checks every new version passes: not empty, not too big, the bytes match the kind, the quota has room. */
 export function checkBytes(app: App, locationId: string, kind: OfficeKind, buf: Buffer) {
-  if (!buf.length) throw new HttpError(400, 'Die Datei ist leer');
+  if (!buf.length) throw new HttpError(400, 'O arquivo está vazio');
   const max = maxFileBytes();
-  if (buf.length > max) throw new HttpError(413, `Datei größer als ${Math.round(max / MB)} MB`);
-  if (!contentMatches(KINDS[kind].mime, buf)) throw new HttpError(400, `Dateiinhalt passt nicht zum Dateityp (${KINDS[kind].one})`);
+  if (buf.length > max) throw new HttpError(413, `Arquivo maior que ${Math.round(max / MB)} MB – envie um arquivo menor`);
+  if (!contentMatches(KINDS[kind].mime, buf)) throw new HttpError(400, `O conteúdo do arquivo não corresponde ao tipo ${KINDS[kind].ext.toUpperCase()} – verifique se o arquivo não está corrompido ou renomeado`);
   const quota = quotaBytes();
-  if (quota !== null && usedBytes(app, locationId) + buf.length > quota) throw new HttpError(413, `Der Office-Speicher dieses Sub-Accounts ist voll (${Math.round(quota / MB)} MB) – alte Dateien löschen oder das Limit erhöhen (PGHL_OFFICE_QUOTA_MB)`);
+  if (quota !== null && usedBytes(app, locationId) + buf.length > quota) throw new HttpError(413, `O espaço de Documentos desta subconta está cheio (${Math.round(quota / MB)} MB) – exclua arquivos antigos para liberar espaço`);
+  const free = diskFreeBytes(app);
+  if (free === null) throw new HttpError(503, 'Não foi possível verificar o espaço em disco – tente enviar o arquivo novamente mais tarde');
+  if (free - buf.length < minFreeBytes()) throw new HttpError(507, 'O servidor está quase sem espaço em disco – o envio foi bloqueado para proteger os dados. Exclua arquivos antigos ou fale com o suporte');
 }
 
 export function getFile(app: App, locationId: string, fileId: string): FileRow {
