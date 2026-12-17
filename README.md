@@ -1,3 +1,5 @@
+> Português brasileiro: [entrada](README.pt-BR.md), [guia para pessoa nova](docs/primeiros-passos-pt.md), [contexto da implantação](docs/entrada-implantacao-pt.md) e [auditoria de compartilhamento](docs/auditoria-compartilhamento-pt.md).
+
 <div align="center">
 
 <a href="#quick-start">
